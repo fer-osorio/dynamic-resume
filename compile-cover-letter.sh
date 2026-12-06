@@ -577,7 +577,14 @@ show_preview() {
 
 clean_auxiliary_files() {
     print_info "Cleaning auxiliary files..."
-    rm -f *.aux *.log *.out temp_cover_letter.tex 2>/dev/null
+    # With a job name, remove only that build's files; without one (--clean),
+    # only files this driver can have produced.
+    local job="$1"
+    if [ -n "$job" ]; then
+        rm -f "$job.aux" "$job.log" "$job.out" temp_cover_letter.tex 2>/dev/null
+    else
+        rm -f cover-letter-*.aux cover-letter-*.log cover-letter-*.out temp_cover_letter.tex 2>/dev/null
+    fi
     print_success "Cleanup complete."
 }
 
@@ -737,7 +744,7 @@ if pdflatex -interaction=nonstopmode -jobname="${OUTPUT_FILE%.pdf}" temp_cover_l
     print_success "Compilation successful!"
     echo ""
     print_success "Output: ${BOLD}${OUTPUT_FILE}${NC}"
-    clean_auxiliary_files
+    clean_auxiliary_files "${OUTPUT_FILE%.pdf}"
     echo ""
     print_info "Done."
 else

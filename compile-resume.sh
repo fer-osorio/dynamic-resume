@@ -110,7 +110,14 @@ show_help() {
 
 clean_auxiliary_files() {
     print_info "Cleaning auxiliary files..."
-    rm -f *.aux *.log *.out temp_resume.tex 2>/dev/null
+    # With a job name, remove only that build's files; without one (--clean),
+    # only files this driver can have produced.
+    local job="$1"
+    if [ -n "$job" ]; then
+        rm -f "$job.aux" "$job.log" "$job.out" temp_resume.tex 2>/dev/null
+    else
+        rm -f resume-*.aux resume-*.log resume-*.out temp_resume.tex 2>/dev/null
+    fi
     print_success "Cleanup complete"
 }
 
@@ -453,7 +460,7 @@ if pdflatex -interaction=nonstopmode -jobname="${OUTPUT_FILE%.pdf}" temp_resume.
     print_success "Output file: ${BOLD}${OUTPUT_FILE}${NC}"
 
     # Clean up auxiliary files
-    clean_auxiliary_files
+    clean_auxiliary_files "${OUTPUT_FILE%.pdf}"
 
     echo ""
     print_info "Done! Your resume is ready."
