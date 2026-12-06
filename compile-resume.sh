@@ -104,7 +104,7 @@ show_help() {
     echo -e "  resume-software-engineer.pdf"
     echo -e "  resume-applied-cryptographer.pdf"
     echo ""
-    echo -e "  (suffixes added for --thesis, --soft-skills, --conferences, --lang <non-en>)"
+    echo -e "  (suffixes added for --thesis, --soft-skills, --conferences, --no-pixel-lab, --no-sec-portfolio, --lang <non-en>)"
     echo ""
 }
 
@@ -152,6 +152,15 @@ build_output_filename() {
 
     if [ "$INCLUDE_CONFERENCES" = true ]; then
         filename="${filename}-conf"
+    fi
+
+    # Opt-out sections get suffixes too, so they never overwrite the default PDF
+    if [ "$INCLUDE_PIXEL_LAB" = false ]; then
+        filename="${filename}-no-pixel-lab"
+    fi
+
+    if [ "$INCLUDE_SEC_PORTFOLIO" = false ]; then
+        filename="${filename}-no-sec-portfolio"
     fi
 
     if [ "$DOC_LANG" != "en" ]; then
