@@ -2,24 +2,28 @@
 
 A LaTeX-based system for generating role-specific resumes and cover letters from a single master document per artifact.
 
+| Document | Read it to |
+|----------|-----------|
+| README.md (this file) | Use the two compilers |
+| [BUILDING.md](BUILDING.md) | Install the toolchain and verify a build |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Understand or change how it works; known issues |
+
 ---
 
 ## Table of Contents
 
 - [Overview](#overview)
-- [Dependencies](#dependencies)
 - [Role Variants](#role-variants)
 - [Resume System](#resume-system)
-  - [Quick Start](#resume-quick-start)
+  - [Quick Start](#quick-start)
   - [Optional Sections](#optional-sections)
-  - [Usage Examples](#resume-usage-examples)
-  - [Technical Architecture](#technical-architecture)
-  - [Customization Guide](#customization-guide)
+  - [Usage Examples](#usage-examples)
+  - [Customizing Content](#customizing-content)
 - [Cover Letter System](#cover-letter-system)
-  - [Quick Start](#cover-letter-quick-start)
+  - [Quick Start](#quick-start-1)
   - [JSON Configuration](#json-configuration)
   - [CLI Reference](#cli-reference)
-  - [Usage Examples](#cover-letter-usage-examples)
+  - [Usage Examples](#usage-examples-1)
   - [Project Relevance Matrix](#project-relevance-matrix)
 - [Language Support](#language-support)
 - [Troubleshooting](#troubleshooting)
@@ -35,24 +39,9 @@ Two compilation systems sharing a common content directory:
 - **Resume Compilation System** — generates role-specific resumes from `resume.tex` via `compile-resume.sh`
 - **Cover Letter Automation System** — generates role-specific cover letters from `cover-letter.tex` via `compile-cover-letter.sh`
 
-Both systems follow the same architecture: a language-agnostic LaTeX master document, role flags passed as preamble conditionals, and a `content/` directory of macro definition files.
+Both follow the same design: a language-agnostic LaTeX master, role flags injected as a generated preamble, and `content/` macro files holding the text ([ARCHITECTURE.md](ARCHITECTURE.md)). Dependencies and setup: [BUILDING.md](BUILDING.md).
 
----
-
-## Dependencies
-
-```bash
-# Ubuntu/Debian
-sudo apt-get install texlive-latex-base texlive-latex-extra
-
-# macOS (Homebrew)
-brew install --cask mactex
-
-# Fedora
-sudo dnf install texlive-scheme-full
-```
-
-The cover letter system also requires `python3` for project selection logic.
+Run both scripts from the repository root; PDFs are written there.
 
 ---
 
@@ -75,7 +64,7 @@ Both systems support the same role flags:
 ### Quick Start
 
 ```bash
-# Make executable (first time only)
+# Make executable (first time only; the scripts are committed without +x)
 chmod +x compile-resume.sh
 
 # Compile for security engineer role
@@ -90,7 +79,7 @@ chmod +x compile-resume.sh
 
 #### Thesis (`--thesis`)
 
-Include when applying to research-oriented roles, targeting companies valuing academic contributions, or where the position emphasizes R&D or cryptographic protocol design. Exclude for pure software engineering roles or when space is limited.
+Include when applying to research-oriented roles, targeting companies valuing academic contributions, or where the position emphasizes R&D or cryptographic protocol design. Exclude for pure software engineering roles or when space is limited. Default: excluded.
 
 #### Soft Skills (`--soft-skills`)
 
@@ -127,7 +116,7 @@ Included by default. Demonstrates Python, security testing, and statistical anal
 ./compile-resume.sh --crypto --thesis --no-pixel-lab
 # Output: resume-cryptography-engineer-thesis.pdf
 
-# Preview configuration before compiling
+# Preview configuration, then confirm interactively (y/n)
 ./compile-resume.sh --security --thesis --preview
 
 # Remove auxiliary LaTeX files
@@ -137,109 +126,22 @@ Included by default. Demonstrates Python, security testing, and statistical anal
 **Output filename convention:**
 
 ```
-resume-<role>[-<sections>][-<lang>].pdf
+resume-<role>[-thesis][-soft][-conf][-<lang>].pdf
 ```
 
-### Technical Architecture
+`--no-pixel-lab` and `--no-sec-portfolio` do not change the filename, so they overwrite the default variant's PDF.
 
-#### File Structure
+### Customizing Content
 
-```
-resume-system/
-├── resume.tex              # Master resume (language-agnostic; macro calls only)
-├── compile-resume.sh       # Compilation orchestrator
-├── content/
-│   ├── en.tex              # English strings (116 macros)
-│   └── es.tex              # Spanish strings (116 macros)
-└── output/
-    ├── resume-cryptography-engineer.pdf
-    ├── resume-security-engineer.pdf
-    ├── resume-software-engineer.pdf
-    └── resume-applied-cryptographer.pdf
-```
-
-#### How It Works
-
-1. **`resume.tex`** — contains all content variants using LaTeX conditionals (`\newif`) for role selection
-2. **`compile-resume.sh`** — validates role selection, creates a temporary preamble with flags, concatenates preamble + master document, compiles with `pdflatex`, and cleans auxiliary files
-
-#### LaTeX Conditional Flags
-
-| Flag | Role / Section |
-|------|----------------|
-| `\ifcryptoengineer` | Cryptography Engineer |
-| `\ifsecurityengineer` | Security Engineer |
-| `\ifsoftwareengineer` | Software Engineer |
-| `\ifappliedcrypto` | Applied Cryptographer |
-| `\ifincludethesis` | Thesis section |
-| `\ifincludesoftskills` | Soft skills section |
-| `\ifincludesecportfolio` | Security portfolio section |
-| `\ifincludeconferences` | Conference presentations section |
-
-#### Conditional Macros in `resume.tex`
+`resume.tex` holds layout and role logic; the words live in `content/en.tex` and `content/es.tex`. To change wording, edit the macro in **both** content files. To show something for one role only, wrap it in a helper:
 
 ```latex
-% Only shown for cryptography engineer
-\showcrypto{Content here...}
-
-% Only shown for security OR software roles
-\showsecurityorsoftware{Content here...}
-
-% Shown for all engineering roles (excludes applied)
-\showengineering{Content here...}
+\showcrypto{\item Bullet shown only for --crypto}
+\showsecurityorsoftware{\item Bullet shown for --security or --software}
+\showengineering{\item Bullet shown for every role except --applied}
 ```
 
-### Customization Guide
-
-#### Adding Content to a Role
-
-```latex
-\showcrypto{
-    \item New bullet point for cryptography engineer only
-}
-
-\showsoftware{
-    \item Different bullet point for software engineer
-}
-```
-
-#### Adding Role-Agnostic Content
-
-```latex
-% Appears in ALL versions
-\item Universal bullet point for all roles
-```
-
-#### Adding a New Role
-
-1. Add a new conditional in `resume.tex`:
-   ```latex
-   \newif\ifmynewrole
-   \newcommand{\shownewrole}[1]{\ifmynewrole#1\fi}
-   ```
-2. Add the flag handler in `compile-resume.sh`:
-   ```bash
-   --mynewrole)
-       ROLE="mynewrole"
-       ROLE_FLAG="mynewroletrue"
-       ROLE_NAME="My New Role Title"
-       OUTPUT_SUFFIX="my-new-role"
-       ;;
-   ```
-3. Add content variants in `resume.tex` using `\shownewrole{...}`.
-
-#### Content Macros
-
-All content lives in `resume.tex` within these macros:
-
-- `\professionalsummary`
-- `\technicalskills`
-- `\professionalexperience`
-- `\projectsection`
-- `\secportfoliosection`
-- `\softskillssection`
-- `\conferencesection`
-- `\educationsection`
+Section order is the sequence of section macros (`\professionalsummary`, `\technicalskills`, …) after `\begin{document}` in `resume.tex`. Adding a role, language, or project touches several files: follow [ARCHITECTURE.md §Extension checklists](ARCHITECTURE.md#extension-checklists).
 
 ---
 
@@ -252,17 +154,19 @@ All content lives in `resume.tex` within these macros:
 chmod +x compile-cover-letter.sh
 
 # Copy and edit a config template
-cp configs/examples/template-role-specific.json configs/mycompany.json
+cp configs/templates/role-specific.json configs/mycompany.json
 $EDITOR configs/mycompany.json
 
 # Compile
 ./compile-cover-letter.sh --security --json configs/mycompany.json
-# Output: cover-letter-mycompany-security.pdf
+# Output: cover-letter-<company-slug>-security.pdf
 ```
+
+The company slug comes from `company.name` in the JSON (lower-cased, spaces → hyphens, other characters dropped, 30 characters max), not from the config's filename.
 
 ### JSON Configuration
 
-**Required fields:**
+Required: `company.name`, `job_requirements.primary`, `projects.mode`. Everything else is optional (`null` or omitted). All fields:
 
 ```json
 {
@@ -288,17 +192,19 @@ $EDITOR configs/mycompany.json
 }
 ```
 
-**`projects.mode`**
+The script checks the required fields itself; `configs/schema.json` documents the format but is not used to validate it.
+
+**`projects.mode`** — at most 3 projects; `ntru` is placed first unless removed.
 
 | Value | Behaviour |
 |-------|-----------|
-| `auto` | Select top 3 projects by role relevance |
-| `manual` | Use only the `add` list (+ `ntru` default) |
-| `hybrid` | Auto-select, then apply `add`/`remove` |
+| `auto` | `ntru` + top-ranked projects for the role until 3 slots are full |
+| `manual` | `ntru` + the `add` list, in order |
+| `hybrid` | As `auto`, then `add`. Because `auto` already fills all 3 slots, `add` is in practice skipped with a warning; `remove` only promotes the next-ranked project. |
+
+`--add-project` behaves the same way: it only lands if a slot is still free. To pick projects exactly, use `manual`. See [ARCHITECTURE.md §Project selection](ARCHITECTURE.md#project-selection).
 
 **Project IDs:** `ntru` · `aes` · `pixel-lab` · `thesis` · `security-portfolio`
-
-`ntru` is always included by default unless explicitly removed.
 
 ### CLI Reference
 
@@ -311,7 +217,7 @@ Required:
   --json <path>           JSON configuration file
 
 Project overrides:
-  --add-project <id>      Add a project (repeatable)
+  --add-project <id>      Add a project if a slot is free (repeatable)
   --remove-project <id>   Remove a project (repeatable)
 
 Options:
@@ -323,22 +229,20 @@ Options:
 
 ### Usage Examples
 
+The files under `configs/examples/` exist in the repo; `configs/<company>.json` stands for a config you create.
+
 ```bash
-# Security engineer, Stripe
-./compile-cover-letter.sh --security --json configs/examples/security-stripe.json
+# Crypto engineer, auto selection
+./compile-cover-letter.sh --crypto --json configs/examples/crypto-anthropic.json
 
-# Applied cryptographer, preview first
-./compile-cover-letter.sh --applied --json configs/examples/applied-mozilla.json --preview
-
-# Software engineer: add pixel-lab, drop thesis
-./compile-cover-letter.sh --software --json configs/examples/software-vercel.json \
-    --add-project pixel-lab --remove-project thesis
-
-# General application
+# General application, manual selection
 ./compile-cover-letter.sh --general --json configs/examples/general-janestreet.json
 
-# Crypto engineer, include thesis
-./compile-cover-letter.sh --crypto --json configs/anthropic.json --add-project thesis
+# Applied cryptographer, preview first
+./compile-cover-letter.sh --applied --json configs/<company>.json --preview
+
+# Drop a project (the next-ranked one takes its slot)
+./compile-cover-letter.sh --software --json configs/<company>.json --remove-project security-portfolio
 ```
 
 **Output filename convention:**
@@ -347,31 +251,9 @@ Options:
 cover-letter-<company-slug>-<role>[-<lang>].pdf
 ```
 
-### File Structure
-
-```
-cover-letter/
-├── compile-cover-letter.sh
-├── configs/
-│   ├── examples/
-│   │   ├── crypto-anthropic.json
-│   │   └── general-janestreet.json
-│   ├── schema.json
-│   └── templates/
-│       ├── general.json
-│       └── role-specific.json
-├── cover-letter.tex
-└── projects/
-    └── project-definitions.json
-
-content/                        # project root (shared with resume system)
-├── en-cover.tex                # English cover letter macros
-└── es-cover.tex                # Spanish cover letter macros
-```
-
 ### Project Relevance Matrix
 
-Higher score = more likely to be auto-selected for that role.
+Source of truth: `projects/project-definitions.json`. Snapshot; higher = selected earlier.
 
 | Project | crypto | security | software | applied | general |
 |---------|--------|----------|----------|---------|---------|
@@ -385,66 +267,30 @@ Higher score = more likely to be auto-selected for that role.
 
 ## Language Support
 
-Both systems support the same languages via a `--lang` flag.
-
-### Supported Languages
-
-| Code | Language | Default |
-|------|----------|---------|
-| `en` | English | yes |
-| `es` | Spanish | no |
-
-### Usage
+Both systems take `--lang`: `en` (default) or `es`. The language suffix is appended only for non-English output, so `--lang en` produces the same filename as omitting the flag.
 
 ```bash
-# Resume — default English, no flag needed
-./compile-resume.sh --security
-
-# Resume — Spanish
 ./compile-resume.sh --security --lang es
 # Output: resume-security-engineer-es.pdf
 
-# Resume — Spanish with optional sections
 ./compile-resume.sh --applied --thesis --conferences --lang es
 # Output: resume-applied-cryptographer-thesis-conf-es.pdf
 
-# Cover letter — default English
-./compile-cover-letter.sh --security --json configs/stripe.json
-
-# Cover letter — Spanish
-./compile-cover-letter.sh --security --json configs/stripe.json --lang es
-# Output: cover-letter-stripe-security-es.pdf
+./compile-cover-letter.sh --security --json configs/<company>.json --lang es
+# Output: cover-letter-<company-slug>-security-es.pdf
 ```
 
-The language suffix is appended only for non-English output. Passing `--lang en` produces the same filename as omitting the flag entirely.
-
-### Adding a New Language
-
-**Resume system:**
-
-1. Create `content/<code>.tex` defining all macros present in `content/en.tex`. Every macro name must match exactly — no additions or omissions.
-2. Add the language code to `SUPPORTED_LANGS` in `compile-resume.sh`:
-   ```bash
-   SUPPORTED_LANGS=("en" "es" "de")
-   ```
-3. Compile and verify: `./compile-resume.sh --security --lang de`
-
-**Cover letter system:**
-
-1. Create `content/<code>-cover.tex` at the project root, defining all macros present in `content/en-cover.tex`.
-2. Add the language code to `SUPPORTED_LANGS` in `compile-cover-letter.sh`:
-   ```bash
-   SUPPORTED_LANGS=("en" "es" "de")
-   ```
-3. Compile and verify: `./compile-cover-letter.sh --security --json configs/myco.json --lang de`
+Spanish builds need TeX's Spanish Babel support ([BUILDING.md](BUILDING.md#latex-packages)). Adding a language: [ARCHITECTURE.md §Extension checklists](ARCHITECTURE.md#extension-checklists).
 
 ---
 
 ## Troubleshooting
 
+Toolchain problems (missing `pdflatex`, `.sty` files, permissions): [BUILDING.md §Troubleshooting](BUILDING.md#troubleshooting-the-build-environment).
+
 ### Resume
 
-**Compilation fails** — check `resume-[role].log` for LaTeX errors. For interactive debugging: `pdflatex resume.tex`
+**Compilation fails** — `pdflatex` output is suppressed; read `resume-<role>….log`, which is kept on failure. `resume.tex` cannot be compiled on its own (it needs the generated flags and a content file), so debug through the script.
 
 **Wrong content appears** — use `--preview` to inspect the active configuration, then clean and recompile:
 ```bash
@@ -452,20 +298,15 @@ The language suffix is appended only for non-English output. Passing `--lang en`
 ./compile-resume.sh --security --preview
 ```
 
-**"Multiple roles specified" error** — exactly one role flag is required:
-```bash
-# Wrong
-./compile-resume.sh --crypto --security
-
-# Correct
-./compile-resume.sh --crypto
-```
+**"Multiple roles specified"** — exactly one role flag is allowed.
 
 ### Cover Letter
 
-**Compilation fails** — check `<output-name>.log` for LaTeX errors.
+**Compilation fails** — check `<output-name>.log`. If there is no log, or it is stale, the Python generator probably failed first (for example, an unknown project ID in the JSON `add` list); its traceback is printed above the error.
 
-**"No projects selected"** — the remove list eliminated all projects. Add at least one via `--add-project` or shorten the `remove` list in the JSON config.
+**"Project limit (3) reached; skipping …"** — expected in `auto`/`hybrid`; see [`projects.mode`](#json-configuration).
+
+**"No projects selected"** — the remove list eliminated all projects. Shorten `remove` or use `manual` with an `add` list.
 
 **"Invalid project ID"** — valid IDs are: `ntru`, `aes`, `pixel-lab`, `thesis`, `security-portfolio`.
 
@@ -492,13 +333,7 @@ The language suffix is appended only for non-English output. Passing `--lang en`
 
 ### Verifying All Variants
 
-```bash
-./compile-resume.sh --crypto
-./compile-resume.sh --security
-./compile-resume.sh --software
-./compile-resume.sh --applied
-ls -lh output/resume-*.pdf
-```
+After editing any `.tex` file, build every role × language: [BUILDING.md §Verify every variant](BUILDING.md#verify-every-variant).
 
 ---
 
@@ -514,14 +349,11 @@ No. Both systems enforce mutual exclusivity. Choose the single best-matching rol
 No — only for senior roles, management positions, or when collaboration is explicitly emphasized in the job description.
 
 **How do I add a project to the resume?**
-Edit the `\projectsection` macro in `resume.tex`, following the existing pattern.
+Edit `\projectsection` in `resume.tex` and add its strings to both `content/en.tex` and `content/es.tex`. Resume projects are independent of `projects/project-definitions.json`, which only feeds cover letters.
 
-**Can I change the section order?**
-Yes — reorder the macro calls in the document body at the end of `resume.tex`.
-
-**How do I add a project to a specific cover letter without modifying the JSON?**
-Use `--add-project <id>` on the command line; it takes precedence over the config file.
+**How do I force a specific project into a cover letter?**
+Use `"mode": "manual"` with an `add` list. In `auto`/`hybrid`, `--add-project` and `add` are skipped once 3 slots are filled, which is almost always.
 
 ---
 
-*Resume Compilation System v3.0 · Cover Letter Automation System v2.0 · Last Updated: 2026-04-07 · Author: Alexis Fernando Osorio Sarabio*
+*Resume Compilation System v3.0 · Cover Letter Automation System v2.0 · Last Updated: 2026-12-06 · Author: Alexis Fernando Osorio Sarabio*
