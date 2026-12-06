@@ -122,25 +122,38 @@ check_dependencies() {
 # JSON Handling
 # =============================================================================
 
-# Portable JSON field extractor (no jq dependency)
+# Inline Python below receives paths and IDs through sys.argv, never by
+# interpolation into its source, so quotes in a path cannot break or inject.
+
+# Portable JSON field extractor (no jq dependency): json_get <file> <a.b.c>
 json_get() {
-    local file="$1"
-    local field="$2"
-    python3 -c "
+    python3 -c '
 import json, sys
 try:
-    with open('$file') as f:
-        data = json.load(f)
-    keys = '$field'.split('.')
-    val = data
-    for k in keys:
+    with open(sys.argv[1]) as f:
+        val = json.load(f)
+    for k in sys.argv[2].split("."):
         val = val[k]
-    print(val if val is not None else '')
+    print(val if val is not None else "")
 except (KeyError, TypeError):
-    print('')
-except Exception as e:
-    print('', file=sys.stderr)
-" 2>/dev/null
+    print("")
+' "$1" "$2" 2>/dev/null
+}
+
+# Prints each element of a JSON array field, one per line: json_list <file> <a.b>
+json_list() {
+    python3 -c '
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        val = json.load(f)
+    for k in sys.argv[2].split("."):
+        val = val[k]
+except (KeyError, TypeError):
+    val = None
+for item in val or []:
+    print(item)
+' "$1" "$2" 2>/dev/null
 }
 
 load_and_validate_json() {
@@ -156,7 +169,7 @@ load_and_validate_json() {
     fi
 
     # Valid JSON syntax?
-    if ! python3 -c "import json; json.load(open('$file'))" 2>/dev/null; then
+    if ! python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$file" 2>/dev/null; then
         print_error "Invalid JSON syntax in: $file"
         echo ""
         echo "Common issues: missing commas, trailing commas, unescaped quotes."
@@ -223,35 +236,33 @@ array_contains() {
     return 1
 }
 
+# get_project_field <id> <a.b>
 get_project_field() {
-    local project_id="$1"
-    local field="$2"
-    python3 -c "
-import json
-with open('${PROJECT_DB}') as f:
+    python3 -c '
+import json, sys
+db_path, pid, field = sys.argv[1:4]
+with open(db_path) as f:
     db = json.load(f)
-for p in db['projects']:
-    if p['id'] == '$project_id':
-        parts = '$field'.split('.')
+for p in db["projects"]:
+    if p["id"] == pid:
         val = p
-        for part in parts:
+        for part in field.split("."):
             val = val[part]
         print(val)
         break
-" 2>/dev/null
+' "$PROJECT_DB" "$1" "$2" 2>/dev/null
 }
 
 # Returns projects sorted by relevance (highest first) for the given role
 get_sorted_projects_for_role() {
-    local role="$1"
-    python3 -c "
-import json
-with open('${PROJECT_DB}') as f:
+    python3 -c '
+import json, sys
+with open(sys.argv[1]) as f:
     db = json.load(f)
-projects = sorted(db['projects'], key=lambda p: p['relevance'].get('$role', 0), reverse=True)
-for p in projects:
-    print(p['id'])
-"
+role = sys.argv[2]
+for p in sorted(db["projects"], key=lambda p: p["relevance"].get(role, 0), reverse=True):
+    print(p["id"])
+' "$PROJECT_DB" "$1"
 }
 
 select_projects() {
@@ -262,13 +273,7 @@ select_projects() {
     local json_remove=()
     while IFS= read -r pid; do
         [ -n "$pid" ] && json_remove+=("$pid")
-    done < <(python3 -c "
-import json
-with open('$JSON_CONFIG') as f:
-    d = json.load(f)
-for p in d.get('projects', {}).get('remove', []):
-    print(p)
-" 2>/dev/null)
+    done < <(json_list "$JSON_CONFIG" "projects.remove")
 
     local all_remove=("${json_remove[@]}" "${REMOVE_PROJECTS[@]}")
 
@@ -311,13 +316,7 @@ for p in d.get('projects', {}).get('remove', []):
                     SELECTED_PROJECTS+=("$pid")
                 fi
             fi
-        done < <(python3 -c "
-import json
-with open('$JSON_CONFIG') as f:
-    d = json.load(f)
-for p in d.get('projects', {}).get('add', []):
-    print(p)
-" 2>/dev/null)
+        done < <(json_list "$JSON_CONFIG" "projects.add")
     fi
 
     # Step 4: CLI additions (highest priority)
