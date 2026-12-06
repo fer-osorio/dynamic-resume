@@ -138,6 +138,13 @@ validate_lang() {
     exit 1
 }
 
+check_dependencies() {
+    if ! command -v pdflatex &>/dev/null; then
+        print_error "Missing dependency: pdflatex (install texlive-latex-base; see BUILDING.md)"
+        exit 1
+    fi
+}
+
 build_output_filename() {
     local filename="resume-${OUTPUT_SUFFIX}"
 
@@ -330,6 +337,7 @@ fi
 # Validate role selection
 validate_role
 validate_lang
+check_dependencies
 
 # Show preview if requested
 if [ "$PREVIEW_MODE" = true ]; then

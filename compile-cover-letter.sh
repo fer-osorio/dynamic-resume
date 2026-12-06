@@ -105,7 +105,7 @@ check_dependencies() {
         missing+=("pdflatex (install texlive-latex-base)")
     fi
 
-    if ! command -v python3 &>/dev/null && ! command -v python &>/dev/null; then
+    if ! command -v python3 &>/dev/null; then
         missing+=("python3 (for JSON parsing)")
     fi
 
