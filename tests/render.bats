@@ -31,7 +31,7 @@ assert_pdf_lacks() { ! grep -qF -- "$2" "$1" || { echo "unexpected: '$2'"; retur
             title=$(role_title "$SANDBOX/content/$lang.tex" "$(role_suffix "$role")")
             text=$(pdf_text "$BUILT_PDF")
             grep -qF -- "$title" <<<"$text" \
-                || failed+=("$role $lang: title '$title' not found in: ${text:0:300}")
+                || failed+=("$role $lang: title '$title' not found in: ${text:0:200} | fonts: $(pdffonts "$BUILT_PDF" | awk 'NR>2 {print $1 "/" $2}' | paste -sd' ' -)")
         done
     done
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
@@ -53,7 +53,7 @@ assert_pdf_lacks() { ! grep -qF -- "$2" "$1" || { echo "unexpected: '$2'"; retur
             title=$(role_title "$SANDBOX/content/$lang-cover.tex" "$(role_suffix "$role")")
             text=$(pdf_text "$BUILT_PDF")
             grep -qF -- "$title" <<<"$text" \
-                || failed+=("$role $lang: title '$title' not found in: ${text:0:300}")
+                || failed+=("$role $lang: title '$title' not found in: ${text:0:200} | fonts: $(pdffonts "$BUILT_PDF" | awk 'NR>2 {print $1 "/" $2}' | paste -sd' ' -)")
         done
     done
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
