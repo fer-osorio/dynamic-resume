@@ -47,4 +47,12 @@ jobs:
       - name: Run the test suite
         env:
           REQUIRE_TEX: "1"
-        run: bats --print-output-on-failure tests/
+        run: |
+          set -o pipefail
+          bats --print-output-on-failure --formatter tap tests/ | tee "$RUNNER_TEMP/results.tap"
+
+      # Failures as annotations: readable on the PR and via the API, without
+      # downloading logs.
+      - name: Report results
+        if: always()
+        run: python3 tests/lib/tap_annotations.py "$RUNNER_TEMP/results.tap"
