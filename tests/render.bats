@@ -1,0 +1,92 @@
+#!/usr/bin/env bats
+# Tier 2: real pdflatex builds, checked through pdftotext. Skipped without
+# TeX; failed instead when REQUIRE_TEX=1 (CI).
+
+load helpers
+
+setup() {
+    require_tex
+    make_sandbox
+}
+
+# flag (--crypto) -> macro suffix (Crypto)
+role_suffix() {
+    case $1 in
+        --crypto) echo Crypto ;; --security) echo Security ;; --software) echo Software ;;
+        --applied) echo Applied ;; --general) echo General ;;
+    esac
+}
+
+# assert_pdf_has / assert_pdf_lacks <text-file> <phrase>
+assert_pdf_has()   { grep -qF -- "$2" "$1" || { echo "missing: '$2'"; return 1; }; }
+assert_pdf_lacks() { ! grep -qF -- "$2" "$1" || { echo "unexpected: '$2'"; return 1; }; }
+
+@test "every resume role builds in en and es and shows its title" {
+    local lang role title failed=()
+    for lang in en es; do
+        for role in "${ROLES_RESUME[@]}"; do
+            if ! build compile-resume.sh "$role" --lang "$lang" >/dev/null || [ ! -s "$BUILT_PDF" ]; then
+                failed+=("$role $lang: build failed"); continue
+            fi
+            title=$(role_title "$SANDBOX/content/$lang.tex" "$(role_suffix "$role")")
+            pdf_text "$BUILT_PDF" | grep -qF -- "$title" || failed+=("$role $lang: title '$title' not found")
+        done
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+@test "resume with every optional section builds" {
+    build compile-resume.sh --applied --thesis --soft-skills --conferences
+    [ -s "$BUILT_PDF" ]
+}
+
+@test "every cover role builds in en and es and shows its title" {
+    local lang role title failed=()
+    for lang in en es; do
+        for role in "${ROLES_COVER[@]}"; do
+            if ! build compile-cover-letter.sh "$role" --json "$FIXTURES/auto.json" --lang "$lang" >/dev/null \
+                || [ ! -s "$BUILT_PDF" ]; then
+                failed+=("$role $lang: build failed"); continue
+            fi
+            title=$(role_title "$SANDBOX/content/$lang-cover.tex" "$(role_suffix "$role")")
+            pdf_text "$BUILT_PDF" | grep -qF -- "$title" || failed+=("$role $lang: title '$title' not found")
+        done
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+# #8 D2: empty optional fields must fall back to the default text.
+
+@test "en: null position and opening_hook render the fallback text" {
+    build compile-cover-letter.sh --crypto --json "$FIXTURES/empty-optional.json"
+    pdf_text "$BUILT_PDF" > "$BATS_TEST_TMPDIR/text"
+    assert_pdf_has   "$BATS_TEST_TMPDIR/text" "Talent Acquisition Team"
+    assert_pdf_has   "$BATS_TEST_TMPDIR/text" "As a cryptography specialist"
+    assert_pdf_lacks "$BATS_TEST_TMPDIR/text" "Hiring Team"
+}
+
+@test "en: set position and opening_hook replace the fallback text" {
+    build compile-cover-letter.sh --crypto --json "$FIXTURES/filled-optional.json"
+    pdf_text "$BUILT_PDF" > "$BATS_TEST_TMPDIR/text"
+    assert_pdf_has   "$BATS_TEST_TMPDIR/text" "Hiring Team"
+    assert_pdf_has   "$BATS_TEST_TMPDIR/text" "Your lattice work stands out."
+    assert_pdf_lacks "$BATS_TEST_TMPDIR/text" "Talent Acquisition Team"
+    assert_pdf_lacks "$BATS_TEST_TMPDIR/text" "As a cryptography specialist"
+}
+
+@test "es: null position and opening_hook render the fallback text" {
+    build compile-cover-letter.sh --crypto --json "$FIXTURES/empty-optional.json" --lang es
+    pdf_text "$BUILT_PDF" > "$BATS_TEST_TMPDIR/text"
+    assert_pdf_has   "$BATS_TEST_TMPDIR/text" "Equipo de Adquisición de Talento"
+    assert_pdf_has   "$BATS_TEST_TMPDIR/text" "Como especialista en criptografía"
+    assert_pdf_lacks "$BATS_TEST_TMPDIR/text" "Equipo de Contratación"
+}
+
+@test "es: set position and opening_hook replace the fallback text" {
+    build compile-cover-letter.sh --crypto --json "$FIXTURES/filled-optional.json" --lang es
+    pdf_text "$BUILT_PDF" > "$BATS_TEST_TMPDIR/text"
+    assert_pdf_has   "$BATS_TEST_TMPDIR/text" "Equipo de Contratación"
+    assert_pdf_has   "$BATS_TEST_TMPDIR/text" "Your lattice work stands out."
+    assert_pdf_lacks "$BATS_TEST_TMPDIR/text" "Equipo de Adquisición de Talento"
+    assert_pdf_lacks "$BATS_TEST_TMPDIR/text" "Como especialista en criptografía"
+}

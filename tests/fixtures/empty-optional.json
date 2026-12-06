@@ -1,0 +1,6 @@
+{
+  "company": { "name": "Example Corp", "position": null, "focus_area": null },
+  "job_requirements": { "primary": "post-quantum cryptography" },
+  "projects": { "mode": "auto" },
+  "customization": { "opening_hook": null, "closing_note": null }
+}

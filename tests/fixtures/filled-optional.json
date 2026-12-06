@@ -1,0 +1,6 @@
+{
+  "company": { "name": "Example Corp", "position": "Security Engineer", "focus_area": null },
+  "job_requirements": { "primary": "post-quantum cryptography" },
+  "projects": { "mode": "auto" },
+  "customization": { "opening_hook": "Your lattice work stands out.", "closing_note": null }
+}

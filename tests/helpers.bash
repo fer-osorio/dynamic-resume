@@ -75,7 +75,34 @@ require_tex() {
     skip "pdflatex or pdftotext not installed"
 }
 
-# Text of a PDF with all whitespace runs collapsed to one space.
+# Text of a PDF normalised for phrase matching: ligatures expanded, words
+# hyphenated across lines rejoined, whitespace runs collapsed to one space.
 pdf_text() {
-    pdftotext "$1" - | tr -s '[:space:]' ' '
+    pdftotext -enc UTF-8 "$1" - | python3 -c '
+import re, sys
+t = sys.stdin.read()
+for lig, s in (("ﬀ", "ff"), ("ﬁ", "fi"), ("ﬂ", "fl"), ("ﬃ", "ffi"), ("ﬄ", "ffl")):
+    t = t.replace(lig, s)
+t = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", t)
+print(re.sub(r"\s+", " ", t))
+'
+}
+
+# build <script> <args...>: real build in SANDBOX (no stub). Prints the
+# driver output; sets BUILT_PDF to the PDF path the driver reported.
+# Call it directly, not through `run`, which would lose BUILT_PDF.
+build() {
+    local script=$1 out rc
+    shift
+    out=$(set -o pipefail; cd "$SANDBOX" && bash "$script" "$@" 2>&1 | strip_ansi)
+    rc=$?
+    printf '%s\n' "$out"
+    BUILT_PDF="$SANDBOX/$(printf '%s\n' "$out" | sed -nE 's/.*Output( file)?: +([^ ]+\.pdf).*/\2/p' | tail -1)"
+    return $rc
+}
+
+# role_title <content-file> <Crypto|Security|Software|Applied|General>:
+# the \roleTitle<Role> text, with \& unescaped.
+role_title() {
+    sed -nE "s/^\\\\newcommand\\{\\\\roleTitle$2\\}\\{(.*)\\}$/\\1/p" "$1" | sed 's/\\&/\&/g'
 }
