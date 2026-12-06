@@ -391,7 +391,7 @@ generate_temp_latex() {
     py_script=$(mktemp /tmp/cl_gen_XXXXXX.py)
 
     cat > "$py_script" << 'PYEOF'
-import json, sys, os
+import json, sys, os, re
 
 ROLE       = os.environ["CL_ROLE"]
 ROLE_FLAG  = os.environ["CL_ROLE_FLAG"]
@@ -403,6 +403,8 @@ SELECTED   = [p for p in os.environ["CL_SELECTED"].split() if p]
 def esc(s):
     if not s:
         return ""
+    # Generated macros are short (\newcommand*), so they must not contain \par.
+    s = re.sub(r"\s*\n\s*", " ", s)
     for old, new in [
         ("\\", "\\textbackslash{}"),
         ("&",  "\\&"),
@@ -432,7 +434,7 @@ opening_hook = esc(cust.get("opening_hook") or "")
 closing_note = esc(cust.get("closing_note") or "")
 
 def nc(name, val):
-    return rf"\newcommand{{\{name}}}{{{val}}}"
+    return rf"\newcommand*{{\{name}}}{{{val}}}"
 
 lines = [
     "% --- Auto-generated flags and macros (do not edit) ---",
