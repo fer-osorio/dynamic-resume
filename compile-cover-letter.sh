@@ -28,7 +28,7 @@ ROLE_NAME=""
 JSON_CONFIG=""
 PREVIEW_MODE=false
 CLEAN_ONLY=false
-LANG="en"
+DOC_LANG="en"
 SUPPORTED_LANGS=("en" "es")
 
 # Project overrides (space-separated project IDs)
@@ -78,9 +78,9 @@ validate_role() {
 
 validate_lang() {
     for l in "${SUPPORTED_LANGS[@]}"; do
-        [ "$LANG" = "$l" ] && return 0
+        [ "$DOC_LANG" = "$l" ] && return 0
     done
-    print_error "Unsupported language: '${LANG}'"
+    print_error "Unsupported language: '${DOC_LANG}'"
     echo ""
     echo "  Supported languages: $(IFS=' | '; echo "${SUPPORTED_LANGS[*]}")"
     echo ""
@@ -377,8 +377,8 @@ build_output_filename() {
     # Slugify: lowercase, spaces→hyphens, strip non-alphanum/hyphen
     local slug
     slug=$(echo "$company" | tr '[:upper:]' '[:lower:]' | tr ' ' '-' | sed 's/[^a-z0-9-]//g' | cut -c1-30)
-    if [ "$LANG" != "en" ]; then
-        echo "cover-letter-${slug}-${ROLE}-${LANG}.pdf"
+    if [ "$DOC_LANG" != "en" ]; then
+        echo "cover-letter-${slug}-${ROLE}-${DOC_LANG}.pdf"
     else
         echo "cover-letter-${slug}-${ROLE}.pdf"
     fi
@@ -523,7 +523,7 @@ PYEOF
     CL_PROJECT_DB="$PROJECT_DB" \
     CL_CONFIG="$JSON_CONFIG" \
     CL_SELECTED="$selected_str" \
-    CL_CONTENT_FILE="${SCRIPT_DIR}/content/${LANG}-cover.tex" \
+    CL_CONTENT_FILE="${SCRIPT_DIR}/content/${DOC_LANG}-cover.tex" \
     python3 "$py_script"
     local exit_code=$?
 
@@ -551,7 +551,7 @@ show_preview() {
     echo -e "${CYAN}════════════════════════════════════════${NC}"
     echo ""
     echo -e "${BOLD}Role:${NC}             ${ROLE_NAME}"
-    echo -e "${BOLD}Language:${NC}         ${LANG}"
+    echo -e "${BOLD}Language:${NC}         ${DOC_LANG}"
     echo -e "${BOLD}Company:${NC}          ${company}"
     [ -n "$position" ] && echo -e "${BOLD}Position:${NC}         ${position}"
     echo -e "${BOLD}Primary Req:${NC}      ${primary}"
@@ -670,7 +670,7 @@ while [ $# -gt 0 ]; do
         --lang)
             shift
             [ -z "$1" ] && { print_error "--lang requires a language code (e.g. en, es)"; exit 1; }
-            LANG="$1" ;;
+            DOC_LANG="$1" ;;
         --preview)
             PREVIEW_MODE=true ;;
         --clean)
@@ -719,9 +719,9 @@ OUTPUT_FILE=$(build_output_filename)
 print_info "Compiling: ${BOLD}${ROLE_NAME}${NC} → ${OUTPUT_FILE}"
 echo ""
 
-CONTENT_FILE="${SCRIPT_DIR}/content/${LANG}-cover.tex"
+CONTENT_FILE="${SCRIPT_DIR}/content/${DOC_LANG}-cover.tex"
 if [ ! -f "$CONTENT_FILE" ]; then
-    print_error "Content file not found: content/${LANG}-cover.tex"
+    print_error "Content file not found: content/${DOC_LANG}-cover.tex"
     echo ""
     echo "  Expected: ${CONTENT_FILE}"
     exit 1

@@ -30,7 +30,7 @@ INCLUDE_THESIS=false      # Default OFF (more research-oriented)
 INCLUDE_SEC_PORTFOLIO=true    # Default ON
 INCLUDE_CONFERENCES=false # Default OFF (more research-oriented)
 
-LANG="en"
+DOC_LANG="en"
 SUPPORTED_LANGS=("en" "es")
 
 PREVIEW_MODE=false
@@ -128,9 +128,9 @@ validate_role() {
 
 validate_lang() {
     for l in "${SUPPORTED_LANGS[@]}"; do
-        [ "$LANG" = "$l" ] && return 0
+        [ "$DOC_LANG" = "$l" ] && return 0
     done
-    print_error "Unsupported language: '${LANG}'"
+    print_error "Unsupported language: '${DOC_LANG}'"
     echo ""
     echo "  Supported languages: $(IFS=' | '; echo "${SUPPORTED_LANGS[*]}")"
     echo ""
@@ -154,8 +154,8 @@ build_output_filename() {
         filename="${filename}-conf"
     fi
 
-    if [ "$LANG" != "en" ]; then
-        filename="${filename}-${LANG}"
+    if [ "$DOC_LANG" != "en" ]; then
+        filename="${filename}-${DOC_LANG}"
     fi
 
     echo "${filename}.pdf"
@@ -170,7 +170,7 @@ show_preview() {
     echo ""
     echo -e "${BOLD}Role:${NC}             ${ROLE_NAME}"
     echo -e "${BOLD}Role Flag:${NC}        ${ROLE_FLAG}"
-    echo -e "${BOLD}Language:${NC}         ${LANG}"
+    echo -e "${BOLD}Language:${NC}         ${DOC_LANG}"
     echo ""
     echo -e "${BOLD}Optional Sections:${NC}"
 
@@ -284,7 +284,7 @@ while [ $# -gt 0 ]; do
                 print_error "--lang requires a language code (e.g. en, es)"
                 exit 1
             fi
-            LANG="$1"
+            DOC_LANG="$1"
             ;;
         --preview)
             PREVIEW_MODE=true
@@ -409,7 +409,7 @@ else
 fi
 
 # Inject language content file
-CONTENT_FILE="content/${LANG}.tex"
+CONTENT_FILE="content/${DOC_LANG}.tex"
 if [ ! -f "$CONTENT_FILE" ]; then
     print_error "Content file not found: ${CONTENT_FILE}"
     echo ""
