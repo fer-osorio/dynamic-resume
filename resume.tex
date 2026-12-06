@@ -57,6 +57,11 @@
 \usepackage{hyperref}
 \usepackage{parskip}
 
+% Map glyphs (ligatures, dashes, accented letters) to Unicode so the PDF's
+% text can be extracted: copy/paste, search, applicant-tracking parsers.
+\input{glyphtounicode}
+\pdfgentounicode=1
+
 % Hyperref setup
 \hypersetup{
 	colorlinks=true,
