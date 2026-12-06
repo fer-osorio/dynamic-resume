@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/fer-osorio/dynamic-resume/cover-letter/configs/schema.json",
+  "$id": "https://github.com/fer-osorio/dynamic-resume/blob/main/configs/schema.json",
   "title": "Cover Letter Configuration",
   "type": "object",
   "required": ["company", "job_requirements", "projects"],
