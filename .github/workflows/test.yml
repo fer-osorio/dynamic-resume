@@ -26,12 +26,12 @@ jobs:
           fetch-depth: 0 # under_test_ref may name any commit
           persist-credentials: false
 
-      - name: Install TeX Live, fonts, poppler and bats
+      - name: Install TeX Live, Latin Modern, poppler and bats
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             texlive-latex-base texlive-latex-recommended texlive-latex-extra \
-            texlive-lang-spanish texlive-fonts-recommended cm-super-minimal \
+            texlive-lang-spanish texlive-fonts-recommended lmodern \
             poppler-utils bats
           pdflatex --version | head -1
           bats --version

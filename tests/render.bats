@@ -59,6 +59,19 @@ assert_pdf_lacks() { ! grep -qF -- "$2" "$1" || { echo "unexpected: '$2'"; retur
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
 }
 
+@test "PDFs use only vector (Type 1) fonts" {
+    # Type 3 means bitmap fonts: blurry, and their text cannot be extracted.
+    local pdf fonts failed=()
+    build compile-resume.sh --applied --thesis --conferences --lang es >/dev/null
+    local resume=$BUILT_PDF
+    build compile-cover-letter.sh --general --json "$FIXTURES/filled-optional.json" --lang es >/dev/null
+    for pdf in "$resume" "$BUILT_PDF"; do
+        fonts=$(pdffonts "$pdf" | awk 'NR>2')
+        grep -q 'Type 3' <<<"$fonts" && failed+=("$(basename "$pdf"): $(grep 'Type 3' <<<"$fonts" | awk '{print $1}' | paste -sd' ' -)")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf 'Type 3 fonts in %s\n' "${failed[@]}"; return 1; }
+}
+
 # #8 D2: empty optional fields must fall back to the default text.
 
 @test "en: null position and opening_hook render the fallback text" {
