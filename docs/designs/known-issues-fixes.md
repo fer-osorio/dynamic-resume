@@ -3,6 +3,17 @@
 ## Status
 Accepted
 
+## Corrections
+
+**2026-12-06.** D2's premise was wrong. `render.bats` (#10), run in CI with
+`under_test_ref=67cdd88^`, passes against the code *before* the
+`\newcommand*` change: empty `position` and `opening_hook` already
+rendered their fallback text. The `\ifx\X\empty` tests worked with
+`\newcommand`-defined macros on that TeX Live, contrary to the analysis
+in *Context*, and the mechanism wasn't investigated further. D2 is
+harmless and stays; it fixes nothing. The other decisions are unaffected:
+each was seen failing before its fix in the same run.
+
 ## Context
 
 [ARCHITECTURE.md §Known issues](../../ARCHITECTURE.md#known-issues)

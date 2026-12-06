@@ -3,6 +3,23 @@
 ## Status
 Accepted
 
+## Implementation notes
+
+Changes made during implementation, 2026-12-06:
+
+- **CI results as annotations** (`tests/lib/tap_annotations.py`): job logs
+  live on a host the development sandbox cannot reach, and GitHub keeps at
+  most ten error annotations per step, so a notice lists every failing
+  test.
+- **Rendering found two product defects, both fixed on this branch.**
+  PDF text fonts were Type 3 bitmaps whenever `cm-super` was incomplete
+  (now `lmodern`), and ligatures had no Unicode mapping (now
+  `glyphtounicode`). A test fails on any Type 3 font.
+- **Backslash escaping bug** found while writing `drivers.bats`; recorded
+  as a known issue, with its test skipped until fixed.
+- **D2 verdict:** the pre-fix run passed the D2 render tests. See the
+  correction in [known-issues-fixes.md](known-issues-fixes.md#corrections).
+
 ## Context
 
 The project has no tests and no CI (ARCHITECTURE.md §Facts stored in more
