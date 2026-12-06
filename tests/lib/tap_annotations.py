@@ -1,5 +1,6 @@
 """Turn bats TAP output into GitHub Actions annotations: one ::error per
-failing test (with its diagnostic lines) and one ::notice with the totals.
+failing test (with its diagnostic lines) and one ::notice with the totals
+and the names of all failing tests.
 Usage: python3 tap_annotations.py results.tap
 Exits 1 if the TAP stream has failures or no plan line (so a crashed run
 is not reported as clean)."""
@@ -38,6 +39,10 @@ def main(path):
     summary = f"{passed} passed, {len(failures)} failed, {skipped} skipped"
     if plan is None:
         summary += " (no TAP plan line: the run did not complete)"
+    # GitHub shows at most 10 error annotations per step; the notice names
+    # every failure so none is hidden.
+    if failures:
+        summary += "\nFailed:\n" + "\n".join(f"- {name}" for name, _ in failures)
     print(f"::notice title=bats::{esc(summary)}")
     return 1 if failures or plan is None else 0
 
