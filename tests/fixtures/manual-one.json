@@ -1,0 +1,5 @@
+{
+  "company": { "name": "Example Corp", "position": "Engineer" },
+  "job_requirements": { "primary": "post-quantum cryptography" },
+  "projects": { "mode": "manual", "add": ["thesis"] }
+}
