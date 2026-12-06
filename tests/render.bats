@@ -22,14 +22,16 @@ assert_pdf_has()   { grep -qF -- "$2" "$1" || { echo "missing: '$2'"; return 1; 
 assert_pdf_lacks() { ! grep -qF -- "$2" "$1" || { echo "unexpected: '$2'"; return 1; }; }
 
 @test "every resume role builds in en and es and shows its title" {
-    local lang role title failed=()
+    local lang role title text failed=()
     for lang in en es; do
         for role in "${ROLES_RESUME[@]}"; do
             if ! build compile-resume.sh "$role" --lang "$lang" >/dev/null || [ ! -s "$BUILT_PDF" ]; then
                 failed+=("$role $lang: build failed"); continue
             fi
             title=$(role_title "$SANDBOX/content/$lang.tex" "$(role_suffix "$role")")
-            pdf_text "$BUILT_PDF" | grep -qF -- "$title" || failed+=("$role $lang: title '$title' not found")
+            text=$(pdf_text "$BUILT_PDF")
+            grep -qF -- "$title" <<<"$text" \
+                || failed+=("$role $lang: title '$title' not found in: ${text:0:300}")
         done
     done
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
@@ -41,7 +43,7 @@ assert_pdf_lacks() { ! grep -qF -- "$2" "$1" || { echo "unexpected: '$2'"; retur
 }
 
 @test "every cover role builds in en and es and shows its title" {
-    local lang role title failed=()
+    local lang role title text failed=()
     for lang in en es; do
         for role in "${ROLES_COVER[@]}"; do
             if ! build compile-cover-letter.sh "$role" --json "$FIXTURES/auto.json" --lang "$lang" >/dev/null \
@@ -49,7 +51,9 @@ assert_pdf_lacks() { ! grep -qF -- "$2" "$1" || { echo "unexpected: '$2'"; retur
                 failed+=("$role $lang: build failed"); continue
             fi
             title=$(role_title "$SANDBOX/content/$lang-cover.tex" "$(role_suffix "$role")")
-            pdf_text "$BUILT_PDF" | grep -qF -- "$title" || failed+=("$role $lang: title '$title' not found")
+            text=$(pdf_text "$BUILT_PDF")
+            grep -qF -- "$title" <<<"$text" \
+                || failed+=("$role $lang: title '$title' not found in: ${text:0:300}")
         done
     done
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
