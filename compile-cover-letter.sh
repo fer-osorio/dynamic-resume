@@ -742,7 +742,11 @@ if [ ! -f "$CONTENT_FILE" ]; then
     exit 1
 fi
 
-generate_temp_latex "${OUTPUT_FILE%.pdf}"
+if ! generate_temp_latex "${OUTPUT_FILE%.pdf}"; then
+    print_error "LaTeX generation failed; pdflatex was not run."
+    rm -f temp_cover_letter.tex
+    exit 1
+fi
 
 if pdflatex -interaction=nonstopmode -jobname="${OUTPUT_FILE%.pdf}" temp_cover_letter.tex > /dev/null 2>&1; then
     print_success "Compilation successful!"
