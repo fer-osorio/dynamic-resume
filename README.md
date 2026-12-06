@@ -354,7 +354,7 @@ cover-letter/
 ├── compile-cover-letter.sh
 ├── configs/
 │   ├── examples/
-│   │   ├── crypto-antropic.json
+│   │   ├── crypto-anthropic.json
 │   │   └── general-janestreet.json
 │   ├── schema.json
 │   └── templates/
