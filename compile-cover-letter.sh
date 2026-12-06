@@ -43,8 +43,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DB="${SCRIPT_DIR}/projects/project-definitions.json"
 TEMPLATE="${SCRIPT_DIR}/cover-letter.tex"
 
-# Valid project IDs
-VALID_PROJECT_IDS=("ntru" "aes" "pixel-lab" "thesis" "security-portfolio")
+# Valid project IDs, loaded from PROJECT_DB by select_projects
+VALID_PROJECT_IDS=()
 
 # =============================================================================
 # Helper Functions
@@ -265,36 +265,90 @@ for p in sorted(db["projects"], key=lambda p: p["relevance"].get(role, 0), rever
 ' "$PROJECT_DB" "$1"
 }
 
+# Project IDs in catalogue order, one per line
+catalogue_ids() {
+    python3 -c '
+import json, sys
+with open(sys.argv[1]) as f:
+    for p in json.load(f)["projects"]:
+        print(p["id"])
+' "$PROJECT_DB" 2>/dev/null
+}
+
+project_ids_display() {
+    catalogue_ids | paste -sd '|' - | sed 's/|/ | /g'
+}
+
+# Selection order: ntru (unless removed), then add (JSON, then CLI), then
+# auto fill of the free slots. An explicit request that cannot be honoured
+# is an error. See docs/designs/known-issues-fixes.md §D1.
 select_projects() {
-    local mode
+    local mode pid
     mode=$(json_get "$JSON_CONFIG" "projects.mode")
 
-    # Build remove list from JSON + CLI
-    local json_remove=()
+    VALID_PROJECT_IDS=()
+    while IFS= read -r pid; do
+        [ -n "$pid" ] && VALID_PROJECT_IDS+=("$pid")
+    done < <(catalogue_ids)
+    if [ ${#VALID_PROJECT_IDS[@]} -eq 0 ]; then
+        print_error "No projects could be read from: ${PROJECT_DB}"
+        exit 1
+    fi
+
+    local json_add=() json_remove=()
+    while IFS= read -r pid; do
+        [ -n "$pid" ] && json_add+=("$pid")
+    done < <(json_list "$JSON_CONFIG" "projects.add")
     while IFS= read -r pid; do
         [ -n "$pid" ] && json_remove+=("$pid")
     done < <(json_list "$JSON_CONFIG" "projects.remove")
 
+    if [ "$mode" = "auto" ] && [ ${#json_add[@]} -gt 0 ]; then
+        print_error "projects.add is not used in mode 'auto'."
+        echo ""
+        echo "  Fix: set \"mode\": \"hybrid\" to combine add with automatic selection,"
+        echo "  or \"manual\" to use only the add list."
+        exit 1
+    fi
+
+    local all_add=("${json_add[@]}" "${ADD_PROJECTS[@]}")
     local all_remove=("${json_remove[@]}" "${REMOVE_PROJECTS[@]}")
 
-    # Validate CLI add/remove project IDs
-    for pid in "${ADD_PROJECTS[@]}" "${REMOVE_PROJECTS[@]}"; do
+    for pid in "${all_add[@]}" "${all_remove[@]}"; do
         if ! is_valid_project_id "$pid"; then
             print_error "Invalid project ID: '$pid'"
             echo ""
-            echo "Valid IDs: ntru | aes | pixel-lab | thesis | security-portfolio"
+            echo "Valid IDs: $(project_ids_display)"
             exit 1
         fi
     done
 
-    SELECTED_PROJECTS=()
+    for pid in "${all_add[@]}"; do
+        if array_contains "$pid" "${all_remove[@]}"; then
+            print_error "Project '$pid' is both added and removed."
+            exit 1
+        fi
+    done
 
-    # Step 1: Default project (ntru) — always first unless removed
-    if ! array_contains "ntru" "${all_remove[@]}"; then
+    # Explicit picks: default ntru, then add, without duplicates
+    SELECTED_PROJECTS=()
+    if is_valid_project_id "ntru" && ! array_contains "ntru" "${all_remove[@]}"; then
         SELECTED_PROJECTS+=("ntru")
     fi
+    for pid in "${all_add[@]}"; do
+        array_contains "$pid" "${SELECTED_PROJECTS[@]}" || SELECTED_PROJECTS+=("$pid")
+    done
 
-    # Step 2: Auto/hybrid — fill up to 3 from sorted relevance list
+    if [ ${#SELECTED_PROJECTS[@]} -gt 3 ]; then
+        print_error "Too many projects requested: ${#SELECTED_PROJECTS[@]} (limit 3)."
+        echo ""
+        echo "  Requested: ${SELECTED_PROJECTS[*]}"
+        echo "  Over the limit: ${SELECTED_PROJECTS[*]:3}"
+        echo "  Fix: drop entries from add / --add-project, or remove 'ntru' to free its default slot."
+        exit 1
+    fi
+
+    # Auto fill: only the slots explicit picks left free
     if [[ "$mode" == "auto" || "$mode" == "hybrid" ]]; then
         while IFS= read -r pid; do
             [ ${#SELECTED_PROJECTS[@]} -ge 3 ] && break
@@ -305,44 +359,10 @@ select_projects() {
         done < <(get_sorted_projects_for_role "$ROLE")
     fi
 
-    # Step 3: Manual additions from JSON
-    if [[ "$mode" == "manual" || "$mode" == "hybrid" ]]; then
-        while IFS= read -r pid; do
-            [ -n "$pid" ] || continue
-            if ! array_contains "$pid" "${SELECTED_PROJECTS[@]}"; then
-                if [ ${#SELECTED_PROJECTS[@]} -ge 3 ]; then
-                    print_warning "Project limit (3) reached; skipping '$pid' from JSON add list."
-                else
-                    SELECTED_PROJECTS+=("$pid")
-                fi
-            fi
-        done < <(json_list "$JSON_CONFIG" "projects.add")
-    fi
-
-    # Step 4: CLI additions (highest priority)
-    for pid in "${ADD_PROJECTS[@]}"; do
-        if ! array_contains "$pid" "${SELECTED_PROJECTS[@]}"; then
-            if [ ${#SELECTED_PROJECTS[@]} -ge 3 ]; then
-                print_warning "Project limit (3) reached; skipping --add-project '$pid'."
-            else
-                SELECTED_PROJECTS+=("$pid")
-            fi
-        fi
-    done
-
-    # Step 5: Apply removals to final list
-    local final=()
-    for pid in "${SELECTED_PROJECTS[@]}"; do
-        array_contains "$pid" "${all_remove[@]}" || final+=("$pid")
-    done
-    SELECTED_PROJECTS=("${final[@]}")
-
-    # Validation
     if [ ${#SELECTED_PROJECTS[@]} -eq 0 ]; then
         print_error "No projects selected after applying filters."
         echo ""
-        echo "  Default project (ntru) was removed with no replacements."
-        echo "  Fix: remove the 'ntru' entry from your remove list, or add projects with --add-project."
+        echo "  Fix: shorten the remove list, or add projects (JSON add in manual/hybrid, or --add-project)."
         exit 1
     fi
 }
@@ -596,9 +616,9 @@ show_help() {
     echo -e "  ${CYAN}--json <path>${NC}         Path to JSON configuration file"
     echo ""
     echo -e "${BOLD}PROJECT OVERRIDES:${NC}"
-    echo -e "  ${CYAN}--add-project <id>${NC}    Add a project (repeatable)"
+    echo -e "  ${CYAN}--add-project <id>${NC}    Add a project; error if over 3 picks (repeatable)"
     echo -e "  ${CYAN}--remove-project <id>${NC} Remove a project (repeatable)"
-    echo -e "  Valid IDs: ntru | aes | pixel-lab | thesis | security-portfolio"
+    echo -e "  Valid IDs: $(project_ids_display | grep . || echo 'see projects/project-definitions.json')"
     echo ""
     echo -e "${BOLD}OPTIONS:${NC}"
     echo -e "  ${CYAN}--preview${NC}             Show configuration without compiling"
