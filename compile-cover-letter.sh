@@ -388,21 +388,6 @@ build_output_filename() {
 # LaTeX Generation
 # =============================================================================
 
-escape_latex() {
-    # Escape special LaTeX characters in a string
-    echo "$1" | sed \
-        -e 's/\\/\\textbackslash{}/g' \
-        -e 's/&/\\&/g' \
-        -e 's/%/\\%/g' \
-        -e 's/\$/\\$/g' \
-        -e 's/#/\\#/g' \
-        -e 's/_/\\_/g' \
-        -e 's/{/\\{/g' \
-        -e 's/}/\\}/g' \
-        -e 's/\^/\\textasciicircum{}/g' \
-        -e 's/~/\\textasciitilde{}/g'
-}
-
 generate_temp_latex() {
     # Write the Python generator script to a temp file (avoids heredoc escaping issues),
     # then execute it with role/config data passed as env vars.
