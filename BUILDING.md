@@ -46,12 +46,9 @@ Run from the repository root. `compile-resume.sh` reads `resume.tex` and
 temp file and PDF to the working directory
 ([ARCHITECTURE.md §Filesystem side effects](ARCHITECTURE.md#filesystem-side-effects)).
 
-The scripts are committed without the executable bit (mode `100644`), so
-either `chmod +x compile-*.sh` once or invoke them through `bash`:
-
 ```bash
-bash compile-resume.sh --security
-bash compile-cover-letter.sh --crypto --json configs/examples/crypto-anthropic.json
+./compile-resume.sh --security
+./compile-cover-letter.sh --crypto --json configs/examples/crypto-anthropic.json
 ```
 
 Outputs (`resume-*.pdf`, `cover-letter-*.pdf`) land in the repository root
@@ -83,12 +80,13 @@ PDFs.
 ### Clean
 
 ```bash
-bash compile-resume.sh --clean        # removes *.aux *.log *.out temp_resume.tex
-bash compile-cover-letter.sh --clean  # same, plus temp_cover_letter.tex
+./compile-resume.sh --clean        # removes resume-*.{aux,log,out} and temp_resume.tex
+./compile-cover-letter.sh --clean  # removes cover-letter-*.{aux,log,out} and temp_cover_letter.tex
 ```
 
-Both delete **every** `*.aux`, `*.log`, `*.out` in the working directory,
-not only their own.
+Each removes only files its own builds produce (`resume-*` or
+`cover-letter-*`). A successful build already removes its own auxiliary
+files.
 
 ## Reproducible output
 
@@ -105,11 +103,10 @@ Not verified in this repository's CI (there is none).
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| `Compilation failed!` with no `.log` produced | `pdflatex` not on `PATH` (the resume script does not check) | Install TeX Live; `command -v pdflatex` |
+| `Missing dependency: pdflatex` | TeX Live not installed or not on `PATH` | Install TeX Live; `command -v pdflatex` |
 | `! LaTeX Error: File 'X.sty' not found` in the `.log` | Missing TeX package | Run the `kpsewhich` loop above; install the collection that provides it |
 | `Unknown option 'spanish'` / Babel error on `--lang es` | Spanish Babel support missing | Install `texlive-lang-spanish` (or full scheme) |
-| `Permission denied` running `./compile-*.sh` | Files committed as `100644` | `chmod +x compile-*.sh`, or run through `bash` |
-| Cover letter: dependency check passes, then `python3: command not found` | Only `python` is installed; the check accepts it, the script calls `python3` | Install `python3` or provide a `python3` on `PATH` |
+| `Missing dependencies: python3` (cover letter) | Only `python`, or no Python, installed | Install `python3` |
 
 LaTeX errors are hidden on the terminal (`pdflatex` output goes to
 `/dev/null`); on failure the `<output-name>.log` is kept for inspection.

@@ -64,9 +64,6 @@ Both systems support the same role flags:
 ### Quick Start
 
 ```bash
-# Make executable (first time only; the scripts are committed without +x)
-chmod +x compile-resume.sh
-
 # Compile for security engineer role
 ./compile-resume.sh --security
 # Output: resume-security-engineer.pdf
@@ -111,10 +108,10 @@ Included by default. Demonstrates Python, security testing, and statistical anal
 # Output: resume-security-engineer-thesis-soft.pdf
 
 ./compile-resume.sh --applied --thesis --conferences --no-pixel-lab
-# Output: resume-applied-cryptographer-thesis-conf.pdf
+# Output: resume-applied-cryptographer-thesis-conf-no-pixel-lab.pdf
 
 ./compile-resume.sh --crypto --thesis --no-pixel-lab
-# Output: resume-cryptography-engineer-thesis.pdf
+# Output: resume-cryptography-engineer-thesis-no-pixel-lab.pdf
 
 # Preview configuration, then confirm interactively (y/n)
 ./compile-resume.sh --security --thesis --preview
@@ -126,10 +123,8 @@ Included by default. Demonstrates Python, security testing, and statistical anal
 **Output filename convention:**
 
 ```
-resume-<role>[-thesis][-soft][-conf][-<lang>].pdf
+resume-<role>[-thesis][-soft][-conf][-no-pixel-lab][-no-sec-portfolio][-<lang>].pdf
 ```
-
-`--no-pixel-lab` and `--no-sec-portfolio` do not change the filename, so they overwrite the default variant's PDF.
 
 ### Customizing Content
 
@@ -150,9 +145,6 @@ Section order is the sequence of section macros (`\professionalsummary`, `\techn
 ### Quick Start
 
 ```bash
-# Make executable (first time only)
-chmod +x compile-cover-letter.sh
-
 # Copy and edit a config template
 cp configs/templates/role-specific.json configs/mycompany.json
 $EDITOR configs/mycompany.json
@@ -192,17 +184,17 @@ Required: `company.name`, `job_requirements.primary`, `projects.mode`. Everythin
 }
 ```
 
-The script checks the required fields itself; `configs/schema.json` documents the format but is not used to validate it.
+The script checks the required fields and project IDs itself; `configs/schema.json` documents the format but is not used to validate it.
 
-**`projects.mode`** — at most 3 projects; `ntru` is placed first unless removed.
+**`projects.mode`** — at most 3 projects. Explicit picks come first: `ntru` (unless removed), then the JSON `add` list, then `--add-project`. More than 3 explicit picks is an error; remove `ntru` to free its slot.
 
 | Value | Behaviour |
 |-------|-----------|
-| `auto` | `ntru` + top-ranked projects for the role until 3 slots are full |
-| `manual` | `ntru` + the `add` list, in order |
-| `hybrid` | As `auto`, then `add`. Because `auto` already fills all 3 slots, `add` is in practice skipped with a warning; `remove` only promotes the next-ranked project. |
+| `auto` | Explicit picks, then top-ranked projects for the role fill the free slots. A JSON `add` list is an error here; use `hybrid`. |
+| `manual` | Explicit picks only. |
+| `hybrid` | Explicit picks, then top-ranked projects fill the free slots. |
 
-`--add-project` behaves the same way: it only lands if a slot is still free. To pick projects exactly, use `manual`. See [ARCHITECTURE.md §Project selection](ARCHITECTURE.md#project-selection).
+`remove` (JSON or `--remove-project`) excludes a project from both explicit picks and automatic filling; an ID in both `add` and `remove` is an error. Details: [ARCHITECTURE.md §Project selection](ARCHITECTURE.md#project-selection).
 
 **Project IDs:** `ntru` · `aes` · `pixel-lab` · `thesis` · `security-portfolio`
 
@@ -217,7 +209,7 @@ Required:
   --json <path>           JSON configuration file
 
 Project overrides:
-  --add-project <id>      Add a project if a slot is free (repeatable)
+  --add-project <id>      Add a project; error if over 3 picks (repeatable)
   --remove-project <id>   Remove a project (repeatable)
 
 Options:
@@ -240,6 +232,9 @@ The files under `configs/examples/` exist in the repo; `configs/<company>.json` 
 
 # Applied cryptographer, preview first
 ./compile-cover-letter.sh --applied --json configs/<company>.json --preview
+
+# Force a project in; automatic selection fills the remaining slot
+./compile-cover-letter.sh --crypto --json configs/<company>.json --add-project security-portfolio
 
 # Drop a project (the next-ranked one takes its slot)
 ./compile-cover-letter.sh --software --json configs/<company>.json --remove-project security-portfolio
@@ -302,13 +297,17 @@ Toolchain problems (missing `pdflatex`, `.sty` files, permissions): [BUILDING.md
 
 ### Cover Letter
 
-**Compilation fails** — check `<output-name>.log`. If there is no log, or it is stale, the Python generator probably failed first (for example, an unknown project ID in the JSON `add` list); its traceback is printed above the error.
+**Compilation fails** — check `<output-name>.log`. "LaTeX generation failed" means the Python step failed before `pdflatex` ran; its error is printed just above.
 
-**"Project limit (3) reached; skipping …"** — expected in `auto`/`hybrid`; see [`projects.mode`](#json-configuration).
+**"Too many projects requested"** — explicit picks (`ntru` + `add` + `--add-project`) exceed 3. Drop some, or remove `ntru`.
 
-**"No projects selected"** — the remove list eliminated all projects. Shorten `remove` or use `manual` with an `add` list.
+**"projects.add is not used in mode 'auto'"** — switch to `hybrid` (add + automatic fill) or `manual`.
 
-**"Invalid project ID"** — valid IDs are: `ntru`, `aes`, `pixel-lab`, `thesis`, `security-portfolio`.
+**"Project '…' is both added and removed"** — drop it from one of the lists.
+
+**"No projects selected"** — the remove list eliminated all projects. Shorten `remove` or add projects.
+
+**"Invalid project ID"** — the error lists the valid IDs, read from `projects/project-definitions.json`.
 
 **JSON parse errors** — common causes: trailing commas, unescaped quotes.
 
@@ -352,7 +351,7 @@ No — only for senior roles, management positions, or when collaboration is exp
 Edit `\projectsection` in `resume.tex` and add its strings to both `content/en.tex` and `content/es.tex`. Resume projects are independent of `projects/project-definitions.json`, which only feeds cover letters.
 
 **How do I force a specific project into a cover letter?**
-Use `"mode": "manual"` with an `add` list. In `auto`/`hybrid`, `--add-project` and `add` are skipped once 3 slots are filled, which is almost always.
+`--add-project <id>` in any mode, or an `add` list with `hybrid` or `manual`. It is placed right after `ntru`; automatic selection only fills what is left.
 
 ---
 

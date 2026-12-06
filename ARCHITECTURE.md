@@ -105,7 +105,7 @@ temp_cover_letter.tex
 ┌───────────────────────────────────────────────────────────────┐
 │ cover-letter.tex up to the marker  (\documentclass)            │
 ├───────────────────────────────────────────────────────────────┤
-│ generated  role \newif ×5; project-slot \newif ×3;             │  Python (compile-cover-letter.sh:393-508)
+│ generated  role \newif ×5; project-slot \newif ×3;             │  Python generator in generate_temp_latex
 │            \CompanyName … \ClosingNote from JSON (escaped);    │
 │            \ProjectName/URL/Desc{One,Two,Three} from the DB    │
 ├───────────────────────────────────────────────────────────────┤
@@ -134,59 +134,65 @@ master (`\showcrypto`, `\showsecurityorsoftware`, `\showengineering`, …).
 | `\ifprojectone` `\ifprojecttwo` `\ifprojectthree` | project selection | — | ✓ |
 
 The output filename comes from the same choices (README
-§Output filename convention). It does not include `--no-pixel-lab` or
-`--no-sec-portfolio`, so those variants overwrite the default PDF.
+§Output filename convention). Every option that changes the résumé adds a
+suffix, so variants never overwrite each other.
 
 ## Project selection
 
-`select_projects` (`compile-cover-letter.sh:257-349`) fills at most three
-slots. The order of the steps is what matters:
+`select_projects` in `compile-cover-letter.sh` fills at most three slots.
+Explicit requests go first, and a request that can't be honoured is an
+error, never a silent skip (decision record:
+[docs/designs/known-issues-fixes.md §D1](docs/designs/known-issues-fixes.md#d1-project-selection-explicit-picks-first-ki-2-ki-3)).
 
 ```mermaid
 flowchart TD
-  A[remove = JSON remove ∪ --remove-project] --> B{ntru in remove?}
-  B -- no --> B1[slot ← ntru]
-  B -- yes --> C
-  B1 --> C{mode ∈ auto, hybrid?}
-  C -- yes --> C1[fill to 3 from DB sorted by relevance for role,<br/>skipping removed]
-  C -- no --> D
-  C1 --> D{mode ∈ manual, hybrid?}
-  D -- yes --> D1[append JSON add while < 3<br/>else warn and skip]
-  D -- no --> E
-  D1 --> E[append --add-project while < 3<br/>else warn and skip]
-  E --> F[drop anything in remove]
-  F --> G{empty?}
-  G -- yes --> X[exit 1]
-  G -- no --> H[slots 1..n in this order]
+  A[read catalogue IDs, JSON add/remove, CLI add/remove] --> V{any check fails?<br/>unknown ID · add in mode auto ·<br/>ID in both add and remove}
+  V -- yes --> X1[exit 1]
+  V -- no --> E[explicit = ntru unless removed,<br/>then JSON add, then --add-project, de-duplicated]
+  E --> O{more than 3?}
+  O -- yes --> X2[exit 1, naming the extras]
+  O -- no --> M{mode ∈ auto, hybrid?}
+  M -- yes --> F[fill free slots from catalogue sorted by<br/>relevance for role, skipping explicit and removed]
+  M -- no --> Z
+  F --> Z{empty?}
+  Z -- yes --> X3[exit 1]
+  Z -- no --> H[slots 1..n in this order]
 ```
 
-The consequence: in `auto` and `hybrid`, step C1 always fills all three
-slots while at least three non-removed projects exist, so **adds never take
-effect**, and a remove just promotes the next-ranked project. Checked with
-`--preview` (`--crypto --remove-project aes --add-project security-portfolio`
-gives `ntru, thesis, pixel-lab` plus a "limit reached" warning). Adds only
-work reliably in `manual`. See [§Known issues](#known-issues).
+The same as steps:
 
-Ties in relevance keep catalogue order (Python's `sorted` is stable).
+1. Read the valid IDs from `project-definitions.json`. Collect `remove`
+   (JSON ∪ CLI) and `add` (JSON `add`, then `--add-project`).
+2. Exit with an error if any ID is unknown, if the JSON has `add` while
+   `mode` is `auto`, or if an ID appears in both `add` and `remove`.
+3. Explicit picks are `ntru` (unless removed) followed by `add`, without
+   duplicates. More than 3 is an error.
+4. `auto`/`hybrid`: fill the free slots by relevance for the role. Ties
+   keep catalogue order, because Python's `sorted` is stable.
+5. An empty result is an error.
+
+The JSON `add` list is only read in `manual` and `hybrid`;
+`--add-project` works in every mode.
 
 ## Data contracts
 
 | Artifact | Contract | Enforced by |
 |----------|----------|-------------|
-| `configs/*.json` | Shape defined in `configs/schema.json` | **Not the schema.** The driver checks by hand: the file exists and parses, plus `company.name`, `job_requirements.primary`, `projects.mode ∈ {auto,manual,hybrid}`. `add`/`remove` IDs from JSON are not validated. |
+| `configs/*.json` | Shape defined in `configs/schema.json` | **Not the schema.** The driver checks by hand: the file exists and parses; `company.name`, `job_requirements.primary` and `projects.mode ∈ {auto,manual,hybrid}` are present; `add`/`remove` IDs exist in the catalogue. |
 | `projects/project-definitions.json` | Each project has `id`, `name`, `url`, `relevance.<role>`, `descriptions.<role>` for all five roles | Nothing. A missing `descriptions.<role>` falls back to `general`; a missing `relevance.<role>` sorts as 0. |
 | `content/<lang>.tex` vs `content/en.tex` | Same set of macro names (likewise for `*-cover.tex`) | Nothing until LaTeX hits an undefined macro, and only on the code path that uses it. Check: `diff <(grep -o 'newcommand{\\[A-Za-z]*}' content/en.tex \| sort) <(grep -o 'newcommand{\\[A-Za-z]*}' content/es.tex \| sort)` |
-| Generated cover macros | `\newcommand`, so every one of them is a `\long` macro | — (this matters; see the `\ifx` issue below) |
+| Generated cover macros | Defined with `\newcommand*` (short), so `\ifx\X\empty` detects an empty value; `esc()` turns newlines into spaces because a short macro can't contain `\par` | The generator's `nc()` and `esc()` |
 
 ## Facts stored in more than one place
 
-There is no single source of truth for roles, project IDs, or languages.
-When you change one, update every location listed:
+There is no single source of truth for roles or languages. Project IDs
+have one source (the catalogue), plus the static schema. When you change
+one, update every location listed:
 
 | Fact | Locations |
 |------|-----------|
 | Role set | both drivers (`case` arms, `validate_role` message, `show_help`); both masters (`\show*` helpers, header/footer title lines); `roleTitle*` and per-role body macros in every `content/*.tex`; `relevance`/`descriptions` keys in `project-definitions.json`; README tables |
-| Project IDs | `project-definitions.json`; `VALID_PROJECT_IDS` (`compile-cover-letter.sh:47`); two hard-coded "Valid IDs" strings (`:280`, `:600`); `schema.json` `enum` ×2; README |
+| Project IDs | `project-definitions.json` (the driver reads its IDs from here); `schema.json` `enum` ×2 (static, kept by hand); README |
 | Résumé projects | Hard-coded in `\projectsection` in `resume.tex` + `sub*`/`date*`/body macros in `content/{en,es}.tex`. **Not** read from `project-definitions.json`. |
 | Languages | `SUPPORTED_LANGS` in both drivers; `show_help` in both; the `content/` file set |
 | Contact details, author name | `resume.tex` and `cover-letter.tex` (header, `\hypersetup`), separately |
@@ -206,8 +212,8 @@ project.
 `SUPPORTED_LANGS`, and run the macro-parity `diff` above and the variant
 loop in [BUILDING.md](BUILDING.md#verify-every-variant).
 
-**Add a cover-letter project:** add it to `project-definitions.json`,
-`VALID_PROJECT_IDS`, both "Valid IDs" strings, and the `schema.json` enums.
+**Add a cover-letter project:** add it to `project-definitions.json` and to
+both `schema.json` enums.
 
 ## Cross-cutting concerns
 
@@ -218,15 +224,11 @@ not attackers. Still:
 
 - JSON string fields go through `esc()` (backslash first, then
   `& % $ # _ { } ^ ~`) before they become macro bodies. Project `url` is
-  **not** escaped (`:476`); a `%` or `#` in a URL breaks or truncates
-  `\href`.
-- `json_get` and the syntax check interpolate the `--json` path into Python
-  source (`open('$file')`, `:132`, `:159`). A path containing `'` breaks
-  the check, or runs code. The generator itself passes values through
-  environment variables, which is the safe pattern; the helpers do not
-  follow it.
-- `escape_latex` (`:372`) is dead code; `esc()` in the Python generator
-  is the one in use.
+  **not** escaped; see [§Known issues](#known-issues).
+- Inline `python3 -c` helpers receive paths and IDs through `sys.argv`,
+  and the generator receives them through environment variables. Nothing
+  is interpolated into Python source, so a quote in a path can't break the
+  code or inject into it. Keep it that way.
 
 ### Filesystem side effects
 
@@ -234,29 +236,22 @@ not attackers. Still:
   **current directory**. `compile-resume.sh` also *reads* `resume.tex` and
   `content/` from it, so it only works from the repo root.
   `compile-cover-letter.sh` resolves its inputs via `SCRIPT_DIR`.
-- Cleanup is `rm -f *.aux *.log *.out` in the current directory, which
-  includes files unrelated to the build.
+- A successful build deletes only `<jobname>.{aux,log,out}` and its temp
+  file. `--clean` deletes `resume-*` or `cover-letter-*` auxiliary files
+  (depending on the driver) and the temp file.
 - The Python generator is written to `mktemp /tmp/cl_gen_XXXXXX.py` and
   removed after it runs.
 
 ### Error handling
 
+Both drivers check that the tools they run are present before starting.
 `pdflatex` output goes to `/dev/null`; only the exit code and the kept
-`.log` remain. The generator's exit status is ignored
-(`generate_temp_latex` at `:724`), so a generator failure surfaces later as
-a misleading "Compilation failed".
+`.log` remain. If the cover-letter generator fails, the driver prints the
+generator's error and exits without running `pdflatex`.
 
 ## Known issues
 
-Found while writing this document. None are fixed here.
-
 | # | Issue | Effect | Evidence |
 |---|-------|--------|----------|
-| 1 | `\ifx\X\empty` tests compare against `\newcommand`-defined (hence `\long`) macros, and `\empty` is not `\long`, so the test is always false | Empty optional fields probably count as present: the default opening sentence would be dropped when `opening_hook` is null, and "Hiring Team — **(blank)**" printed when `position` is null | Analysis of LaTeX semantics; **not confirmed with a build** (no `pdflatex` in the sandbox where this was written). `cover-letter.tex:121,164`; `content/*-cover.tex` |
-| 2 | `add` is unreachable in `auto`/`hybrid` | `--add-project` and JSON `add` are ignored with a warning, contrary to README's previous claim | Reproduced with `--preview`; [§Project selection](#project-selection) |
-| 3 | JSON `add`/`remove` IDs not validated | Unknown ID in `add` → `StopIteration` in the generator → misleading "Compilation failed" | `compile-cover-letter.sh:276-283` validates CLI IDs only |
-| 4 | Drivers assign `LANG="en"/"es"`, shadowing the exported locale variable | Child processes (`python3`, `pdflatex`) inherit an invalid locale | `compile-resume.sh:33`, `compile-cover-letter.sh:31` |
-| 5 | `--no-pixel-lab` / `--no-sec-portfolio` not reflected in the filename | Silent overwrite of the default variant's PDF | `build_output_filename` in `compile-resume.sh` |
-| 6 | Dependency check accepts `python` but the script calls `python3` | Passes the check, then fails | `compile-cover-letter.sh:108` |
-| 7 | Scripts committed as `100644` | `./compile-*.sh` fails on a fresh clone | `git ls-files -s '*.sh'` |
-| 8 | `schema.json` `$id` still points at the pre-merge `cover-letter/` path | Cosmetic; `$id` is an identifier, not fetched | `configs/schema.json:3` |
+| 1 | The fix for empty optional cover-letter fields (`\newcommand*`, #8) has not been confirmed with a real `pdflatex` build | If the analysis is wrong, empty `position`/`opening_hook` still render as present | Built only against a stub; verification step 2 of [the design](docs/designs/known-issues-fixes.md#implementation-plan) is outstanding |
+| 2 | Project `url` is not LaTeX-escaped | A `%` or `#` in a URL breaks or truncates `\href` (no current URL has one) | `purl` in the generator |

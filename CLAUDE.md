@@ -16,9 +16,9 @@ not restate them here.
   one place. Grep for the old value before finishing.
 - **Résumé projects ≠ cover-letter projects.** `projects/project-definitions.json`
   feeds cover letters only.
-- **Run from the repo root.** Invoke scripts with `bash compile-*.sh` (files are
-  not executable). They write PDFs, `temp_*.tex`, and aux files to the CWD and
-  `--clean` deletes every `*.log`/`*.aux`/`*.out` there.
+- **Run from the repo root** (the résumé driver reads its inputs from the CWD).
+  For throwaway runs, invoke the cover-letter driver from a scratch directory:
+  it writes PDFs, `temp_*.tex`, and aux files to the CWD.
 - **Do not commit build outputs** (`*.pdf`, `temp_*.tex`, `*.log`). There is no
   `.gitignore`.
 - **Keep ARCHITECTURE.md §Known issues current**: remove a row when fixing it,
@@ -28,10 +28,12 @@ not restate them here.
 
 - `pdflatex` may be absent in the sandbox. If so, say the build is unverified;
   do not claim a PDF renders correctly.
-- Project selection can be checked without TeX: put a stub `pdflatex`
-  (`exit 0`) first on `PATH` in the scratchpad, run
+- Project selection and output filenames can be checked without TeX: put a
+  stub `pdflatex` (`exit 0`) first on `PATH` in the scratchpad, run
   `echo n | bash compile-cover-letter.sh <role> --json <cfg> --preview`. The
-  `n` cancels before any file is written.
+  `n` cancels before any file is written. The design's scenario table
+  (`docs/designs/known-issues-fixes.md` §Implementation plan) is the
+  regression set.
 - With TeX available: the variant loop in BUILDING.md §Verify every variant,
   then open the PDFs — exit 0 does not prove correct content.
 
