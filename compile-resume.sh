@@ -30,7 +30,7 @@ INCLUDE_THESIS=false      # Default OFF (more research-oriented)
 INCLUDE_SEC_PORTFOLIO=true    # Default ON
 INCLUDE_CONFERENCES=false # Default OFF (more research-oriented)
 
-LANG="en"
+DOC_LANG="en"
 SUPPORTED_LANGS=("en" "es")
 
 PREVIEW_MODE=false
@@ -104,13 +104,20 @@ show_help() {
     echo -e "  resume-software-engineer.pdf"
     echo -e "  resume-applied-cryptographer.pdf"
     echo ""
-    echo -e "  (suffixes added for --thesis, --soft-skills, --conferences, --lang <non-en>)"
+    echo -e "  (suffixes added for --thesis, --soft-skills, --conferences, --no-pixel-lab, --no-sec-portfolio, --lang <non-en>)"
     echo ""
 }
 
 clean_auxiliary_files() {
     print_info "Cleaning auxiliary files..."
-    rm -f *.aux *.log *.out temp_resume.tex 2>/dev/null
+    # With a job name, remove only that build's files; without one (--clean),
+    # only files this driver can have produced.
+    local job="$1"
+    if [ -n "$job" ]; then
+        rm -f "$job.aux" "$job.log" "$job.out" temp_resume.tex 2>/dev/null
+    else
+        rm -f resume-*.aux resume-*.log resume-*.out temp_resume.tex 2>/dev/null
+    fi
     print_success "Cleanup complete"
 }
 
@@ -128,14 +135,21 @@ validate_role() {
 
 validate_lang() {
     for l in "${SUPPORTED_LANGS[@]}"; do
-        [ "$LANG" = "$l" ] && return 0
+        [ "$DOC_LANG" = "$l" ] && return 0
     done
-    print_error "Unsupported language: '${LANG}'"
+    print_error "Unsupported language: '${DOC_LANG}'"
     echo ""
     echo "  Supported languages: $(IFS=' | '; echo "${SUPPORTED_LANGS[*]}")"
     echo ""
     echo "  Run './compile-resume.sh --help' for usage information."
     exit 1
+}
+
+check_dependencies() {
+    if ! command -v pdflatex &>/dev/null; then
+        print_error "Missing dependency: pdflatex (install texlive-latex-base; see BUILDING.md)"
+        exit 1
+    fi
 }
 
 build_output_filename() {
@@ -154,8 +168,17 @@ build_output_filename() {
         filename="${filename}-conf"
     fi
 
-    if [ "$LANG" != "en" ]; then
-        filename="${filename}-${LANG}"
+    # Opt-out sections get suffixes too, so they never overwrite the default PDF
+    if [ "$INCLUDE_PIXEL_LAB" = false ]; then
+        filename="${filename}-no-pixel-lab"
+    fi
+
+    if [ "$INCLUDE_SEC_PORTFOLIO" = false ]; then
+        filename="${filename}-no-sec-portfolio"
+    fi
+
+    if [ "$DOC_LANG" != "en" ]; then
+        filename="${filename}-${DOC_LANG}"
     fi
 
     echo "${filename}.pdf"
@@ -170,7 +193,7 @@ show_preview() {
     echo ""
     echo -e "${BOLD}Role:${NC}             ${ROLE_NAME}"
     echo -e "${BOLD}Role Flag:${NC}        ${ROLE_FLAG}"
-    echo -e "${BOLD}Language:${NC}         ${LANG}"
+    echo -e "${BOLD}Language:${NC}         ${DOC_LANG}"
     echo ""
     echo -e "${BOLD}Optional Sections:${NC}"
 
@@ -284,7 +307,7 @@ while [ $# -gt 0 ]; do
                 print_error "--lang requires a language code (e.g. en, es)"
                 exit 1
             fi
-            LANG="$1"
+            DOC_LANG="$1"
             ;;
         --preview)
             PREVIEW_MODE=true
@@ -321,6 +344,7 @@ fi
 # Validate role selection
 validate_role
 validate_lang
+check_dependencies
 
 # Show preview if requested
 if [ "$PREVIEW_MODE" = true ]; then
@@ -409,7 +433,7 @@ else
 fi
 
 # Inject language content file
-CONTENT_FILE="content/${LANG}.tex"
+CONTENT_FILE="content/${DOC_LANG}.tex"
 if [ ! -f "$CONTENT_FILE" ]; then
     print_error "Content file not found: ${CONTENT_FILE}"
     echo ""
@@ -436,7 +460,7 @@ if pdflatex -interaction=nonstopmode -jobname="${OUTPUT_FILE%.pdf}" temp_resume.
     print_success "Output file: ${BOLD}${OUTPUT_FILE}${NC}"
 
     # Clean up auxiliary files
-    clean_auxiliary_files
+    clean_auxiliary_files "${OUTPUT_FILE%.pdf}"
 
     echo ""
     print_info "Done! Your resume is ready."
