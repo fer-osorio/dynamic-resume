@@ -224,8 +224,8 @@ both `schema.json` enums.
 All inputs are the operator's own files, so the threat model is mistakes,
 not attackers. Still:
 
-- JSON string fields go through `esc()` (backslash first, then
-  `& % $ # _ { } ^ ~`) before they become macro bodies. Project `url` is
+- JSON string fields go through `esc()`, which escapes `\ & % $ # _ { } ^ ~`
+  in a single pass, before they become macro bodies. Project `url` is
   **not** escaped; see [§Known issues](#known-issues).
 - Inline `python3 -c` helpers receive paths and IDs through `sys.argv`,
   and the generator receives them through environment variables. Nothing
@@ -268,5 +268,4 @@ generator's error and exits without running `pdflatex`.
 
 | # | Issue | Effect | Evidence |
 |---|-------|--------|----------|
-| 1 | `esc()` escapes the braces of the `\textbackslash{}` it just emitted | A `\` in any JSON text field prints as `\{}` | `drivers.bats` "backslash in JSON text…" (skipped until fixed) |
-| 2 | Project `url` is not LaTeX-escaped | A `%` or `#` in a URL breaks or truncates `\href` (no current URL has one) | `purl` in the generator |
+| 1 | Project `url` is not LaTeX-escaped | A `%` or `#` in a URL breaks or truncates `\href` (no current URL has one) | `purl` in the generator |

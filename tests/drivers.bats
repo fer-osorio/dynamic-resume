@@ -159,7 +159,6 @@ EOF
 }
 
 @test "backslash in JSON text is escaped as \\textbackslash{}" {
-    skip "known issue: esc() re-escapes the braces of \\textbackslash{} (ARCHITECTURE.md §Known issues)"
     write_config "$BATS_TEST_TMPDIR/c.json" '{ "name": "A\\B" }'
     run run_driver compile-cover-letter.sh --crypto --json "$BATS_TEST_TMPDIR/c.json"
     [ "$status" -eq 0 ]
