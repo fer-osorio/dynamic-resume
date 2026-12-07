@@ -18,13 +18,15 @@ No other runtime, package manager, or network access is needed.
 
 ### LaTeX packages
 
-The documents load `inputenc`, `fontenc`, `babel` (with `english` and
-`spanish`), `geometry`, `titlesec`, `enumitem`, `hyperref`, `parskip`, and
-`microtype` (cover letter only).
+The documents load `inputenc`, `fontenc`, `lmodern`, `babel` (with
+`english` and `spanish`), `geometry`, `titlesec`, `enumitem`, `hyperref`,
+`parskip`, `microtype` (cover letter only), and read `glyphtounicode.tex`.
+`lmodern` provides vector fonts: without it, a TeX install lacking
+`cm-super` falls back to bitmap fonts whose text cannot be extracted.
 
 | Platform | Install |
 |----------|---------|
-| Debian / Ubuntu | `sudo apt-get install texlive-latex-base texlive-latex-extra texlive-lang-spanish python3` |
+| Debian / Ubuntu | `sudo apt-get install texlive-latex-base texlive-latex-extra texlive-lang-spanish lmodern python3` |
 | Fedora | `sudo dnf install texlive-scheme-full python3` |
 | macOS | `brew install --cask mactex` (full scheme; `python3` ships with the Xcode CLT) |
 
@@ -33,9 +35,10 @@ fails on the Spanish build. Package-to-distro mapping varies between
 releases, so check rather than trust the table:
 
 ```bash
-for p in inputenc fontenc babel geometry titlesec enumitem hyperref parskip microtype; do
+for p in inputenc fontenc lmodern babel geometry titlesec enumitem hyperref parskip microtype; do
   printf '%-10s %s\n' "$p" "$(kpsewhich "$p.sty" || echo MISSING)"
 done
+kpsewhich glyphtounicode.tex || echo "glyphtounicode.tex MISSING"
 kpsewhich spanish.ldf || echo "spanish.ldf MISSING (needed for --lang es)"
 ```
 
@@ -55,27 +58,35 @@ Outputs (`resume-*.pdf`, `cover-letter-*.pdf`) land in the repository root
 and are not tracked. There is no `.gitignore`, so keep them out of commits
 by hand.
 
-### Verify every variant
+## Tests
 
-There are no automated tests or CI. This loop is the regression check
-after editing any `.tex` file or a content file:
+The suite uses [bats-core](https://github.com/bats-core/bats-core). Design
+and rationale: [docs/designs/test-suite.md](docs/designs/test-suite.md).
+
+| Tool | Needed for |
+|------|-----------|
+| `bats` ≥ 1.5 | everything (`apt-get install bats`, `brew install bats-core`) |
+| `pdflatex` + `pdftotext` (`poppler-utils`) | the rendering tier; skipped without them |
 
 ```bash
-for lang in en es; do
-  for role in --crypto --security --software --applied; do
-    bash compile-resume.sh "$role" --lang "$lang" || echo "FAIL resume $role $lang"
-  done
-  for role in --crypto --security --software --applied --general; do
-    bash compile-cover-letter.sh "$role" --json configs/examples/crypto-anthropic.json \
-      --lang "$lang" || echo "FAIL cover $role $lang"
-  done
-done
+bats tests/                      # whole suite
+bats tests/selection.bats        # one file
+REQUIRE_TEX=1 bats tests/        # fail, instead of skip, when TeX is missing (CI sets this)
+DR_REPO=/path/to/worktree bats tests/   # run these tests against other code
 ```
 
-A clean exit only proves LaTeX produced a PDF; it does not prove the
-right content appeared (see the `\ifx` issue in
-[ARCHITECTURE.md §Known issues](ARCHITECTURE.md#known-issues)). Open the
-PDFs.
+| File | Checks |
+|------|--------|
+| `static.bats` | syntax, `en`/`es` macro parity, JSON validity, catalogue completeness, schema enums = catalogue IDs, executable bits, Markdown links |
+| `selection.bats` | cover-letter project selection |
+| `drivers.bats` | filenames, cleanup, dependency checks, generator failure, generated LaTeX (against a stub `pdflatex`) |
+| `render.bats` | real builds of every role × language, role titles and optional-field text in the PDFs, vector fonts only |
+
+Tests run on a copy of the repository in a temp directory and never write
+to the checkout. CI (`.github/workflows/test.yml`) runs the whole suite
+with TeX Live on every push and pull request. Failures show up as
+annotations on the run. A manual run with `under_test_ref` runs the
+current tests against an older commit.
 
 ### Clean
 

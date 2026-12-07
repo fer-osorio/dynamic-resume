@@ -1,0 +1,14 @@
+#!/bin/sh
+# Test double for pdflatex (tests/helpers.bash puts it first on PATH).
+# Records argv to $STUB_LOG, copies the input .tex to $STUB_CAPTURE, and
+# creates the files a real run would leave: <job>.{aux,log,out,pdf}.
+job=texput
+for a; do
+    case $a in -jobname=*) job=${a#-jobname=} ;; esac
+    last=$a
+done
+[ -n "$STUB_LOG" ] && echo "$*" >> "$STUB_LOG"
+[ -n "$STUB_CAPTURE" ] && [ -f "$last" ] && cp "$last" "$STUB_CAPTURE"
+: > "$job.aux"; : > "$job.log"; : > "$job.out"
+printf '%%PDF-stub\n' > "$job.pdf"
+exit "${STUB_EXIT:-0}"

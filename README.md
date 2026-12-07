@@ -332,7 +332,7 @@ Toolchain problems (missing `pdflatex`, `.sty` files, permissions): [BUILDING.md
 
 ### Verifying All Variants
 
-After editing any `.tex` file, build every role × language: [BUILDING.md §Verify every variant](BUILDING.md#verify-every-variant).
+After editing any `.tex` file, run the test suite (`bats tests/`), which builds every role × language: [BUILDING.md §Tests](BUILDING.md#tests).
 
 ---
 

@@ -26,16 +26,13 @@ not restate them here.
 
 ## Verifying changes
 
-- `pdflatex` may be absent in the sandbox. If so, say the build is unverified;
-  do not claim a PDF renders correctly.
-- Project selection and output filenames can be checked without TeX: put a
-  stub `pdflatex` (`exit 0`) first on `PATH` in the scratchpad, run
-  `echo n | bash compile-cover-letter.sh <role> --json <cfg> --preview`. The
-  `n` cancels before any file is written. The design's scenario table
-  (`docs/designs/known-issues-fixes.md` §Implementation plan) is the
-  regression set.
-- With TeX available: the variant loop in BUILDING.md §Verify every variant,
-  then open the PDFs — exit 0 does not prove correct content.
+- Run `bats tests/` before every commit (BUILDING.md §Tests). Without TeX
+  the rendering tier skips. Report that as unverified rendering, never as
+  passing; CI runs it with TeX Live.
+- A new regression test must be seen failing against the code it guards:
+  `DR_REPO=<git worktree of the old commit> bats tests/<file>`.
+- CI job logs may be unreachable from the sandbox. Read results from the run's
+  annotations (`gh api repos/<owner>/<repo>/check-runs/<job-id>/annotations`).
 
 ## Privacy
 

@@ -43,10 +43,16 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern} % vector (Type 1) fonts for T1; without it, missing cm-super means bitmap fonts
 \usepackage[\documentlanguage]{babel}
 \usepackage[margin=0.85in]{geometry}
 \usepackage{hyperref}
 \usepackage{parskip}
+
+% Map glyphs (ligatures, dashes, accented letters) to Unicode so the PDF's
+% text can be extracted: copy/paste, search, applicant-tracking parsers.
+\input{glyphtounicode}
+\pdfgentounicode=1
 \usepackage[expansion=false]{microtype}
 
 \hypersetup{

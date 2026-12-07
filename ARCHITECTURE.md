@@ -69,6 +69,8 @@ The same thing as steps, since Mermaid does not render in a terminal:
     ├── schema.json             JSON Schema for cover-letter configs (documentation only; not enforced).
     ├── templates/              Blank configs to copy.
     └── examples/               Filled-in configs.
+tests/                          bats suite (BUILDING.md §Tests); helpers.bash, stubs/pdflatex, fixtures/
+.github/workflows/test.yml      CI: the suite with TeX Live
 ```
 
 The two pipelines have **no shared code**. They share a convention (role
@@ -181,7 +183,7 @@ The JSON `add` list is only read in `manual` and `hybrid`;
 | `configs/*.json` | Shape defined in `configs/schema.json` | **Not the schema.** The driver checks by hand: the file exists and parses; `company.name`, `job_requirements.primary` and `projects.mode ∈ {auto,manual,hybrid}` are present; `add`/`remove` IDs exist in the catalogue. |
 | `projects/project-definitions.json` | Each project has `id`, `name`, `url`, `relevance.<role>`, `descriptions.<role>` for all five roles | Nothing. A missing `descriptions.<role>` falls back to `general`; a missing `relevance.<role>` sorts as 0. |
 | `content/<lang>.tex` vs `content/en.tex` | Same set of macro names (likewise for `*-cover.tex`) | Nothing until LaTeX hits an undefined macro, and only on the code path that uses it. Check: `diff <(grep -o 'newcommand{\\[A-Za-z]*}' content/en.tex \| sort) <(grep -o 'newcommand{\\[A-Za-z]*}' content/es.tex \| sort)` |
-| Generated cover macros | Defined with `\newcommand*` (short), so `\ifx\X\empty` detects an empty value; `esc()` turns newlines into spaces because a short macro can't contain `\par` | The generator's `nc()` and `esc()` |
+| Generated cover macros | Defined with `\newcommand*`; empty when the JSON field is null, and the templates test that with `\ifx\X\empty`. `esc()` turns newlines into spaces because a short macro can't contain `\par`. | `drivers.bats` (generated source), `render.bats` (fallback text in the PDF) |
 
 ## Facts stored in more than one place
 
@@ -210,7 +212,7 @@ project.
 `content/en-cover.tex` → `content/<code>-cover.tex`, translate them, set
 `\documentlanguage` to a Babel language name, add `<code>` to both
 `SUPPORTED_LANGS`, and run the macro-parity `diff` above and the variant
-loop in [BUILDING.md](BUILDING.md#verify-every-variant).
+suite ([BUILDING.md §Tests](BUILDING.md#tests)).
 
 **Add a cover-letter project:** add it to `project-definitions.json` and to
 both `schema.json` enums.
@@ -242,6 +244,14 @@ not attackers. Still:
 - The Python generator is written to `mktemp /tmp/cl_gen_XXXXXX.py` and
   removed after it runs.
 
+### Fonts and text extraction
+
+Both masters load `lmodern` (vector Type 1 fonts for `T1` encoding) and
+set `\pdfgentounicode=1`, so the text of every PDF, including
+ligatures, can be extracted. That matters for applicant-tracking systems.
+Without `lmodern`, a TeX install lacking `cm-super` silently produces
+bitmap fonts. `render.bats` fails on any Type 3 font.
+
 ### Error handling
 
 Both drivers check that the tools they run are present before starting.
@@ -251,7 +261,12 @@ generator's error and exits without running `pdflatex`.
 
 ## Known issues
 
+> **Correction (2026-12-06):** an earlier row 1 claimed `\ifx\X\empty`
+> was always false for `\newcommand`-defined macros. CI disproved it:
+> the rendering tests pass against the code before #8's `\newcommand*`
+> change. That change is harmless but was not a fix.
+
 | # | Issue | Effect | Evidence |
 |---|-------|--------|----------|
-| 1 | The fix for empty optional cover-letter fields (`\newcommand*`, #8) has not been confirmed with a real `pdflatex` build | If the analysis is wrong, empty `position`/`opening_hook` still render as present | Built only against a stub; verification step 2 of [the design](docs/designs/known-issues-fixes.md#implementation-plan) is outstanding |
+| 1 | `esc()` escapes the braces of the `\textbackslash{}` it just emitted | A `\` in any JSON text field prints as `\{}` | `drivers.bats` "backslash in JSON text…" (skipped until fixed) |
 | 2 | Project `url` is not LaTeX-escaped | A `%` or `#` in a URL breaks or truncates `\href` (no current URL has one) | `purl` in the generator |

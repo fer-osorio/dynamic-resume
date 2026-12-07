@@ -1,0 +1,58 @@
+# Runs the bats suite with TeX Live; see docs/designs/test-suite.md.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      under_test_ref:
+        description: >-
+          Run the current tests against this commit, branch or tag instead of
+          the checked-out code (e.g. to show a regression test failing).
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # under_test_ref may name any commit
+          persist-credentials: false
+
+      - name: Install TeX Live, Latin Modern, poppler and bats
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-lang-spanish texlive-fonts-recommended lmodern \
+            poppler-utils bats
+          pdflatex --version | head -1
+          bats --version
+
+      - name: Check out the code under test
+        if: inputs.under_test_ref != ''
+        env:
+          REF: ${{ inputs.under_test_ref }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/under-test" "$REF"
+          echo "DR_REPO=$RUNNER_TEMP/under-test" >> "$GITHUB_ENV"
+
+      - name: Run the test suite
+        env:
+          REQUIRE_TEX: "1"
+        run: |
+          set -o pipefail
+          bats --print-output-on-failure --formatter tap tests/ | tee "$RUNNER_TEMP/results.tap"
+
+      # Failures as annotations: readable on the PR and via the API, without
+      # downloading logs.
+      - name: Report results
+        if: always()
+        run: python3 tests/lib/tap_annotations.py "$RUNNER_TEMP/results.tap"
