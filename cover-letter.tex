@@ -31,6 +31,10 @@
 \newcommand{\showapplied}[1]{\ifappliedcrypto#1\fi}
 \newcommand{\showgeneral}[1]{\ifgeneralapplication#1\fi}
 
+% A figure still to be supplied: printed in bold brackets, and the driver
+% warns at build time (docs/designs/13-operations-experience-and-projects.md §D4).
+\newcommand{\placeholder}[1]{\textbf{[#1]}}
+
 % OR-logic helpers
 \newcommand{\showcryptoorsecurity}[1]{\ifcryptoengineer#1\else\ifsecurityengineer#1\fi\fi}
 \newcommand{\showcryptoorapplied}[1]{\ifcryptoengineer#1\else\ifappliedcrypto#1\fi\fi}

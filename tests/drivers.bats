@@ -164,3 +164,24 @@ EOF
     [ "$status" -eq 0 ]
     grep -qxF '\newcommand*{\CompanyName}{A\textbackslash{}B}' "$STUB_CAPTURE"
 }
+
+@test "both drivers warn when the content file holds placeholders" {
+    # Start from content without placeholders, whatever the real files hold.
+    sed -i 's/\\placeholder{[^}]*}/X/g' "$SANDBOX"/content/*.tex
+
+    run run_driver compile-resume.sh --software
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"placeholder"* ]]
+    run run_driver compile-cover-letter.sh --software --json "$FIXTURES/auto.json"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"placeholder"* ]]
+
+    printf '%s\n' '\newcommand{\dummyA}{\placeholder{N}}' '\newcommand{\dummyB}{\placeholder{M}}' \
+        | tee -a "$SANDBOX/content/es.tex" >> "$SANDBOX/content/es-cover.tex"
+    run run_driver compile-resume.sh --software --lang es
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"content/es.tex holds 2 placeholder"* ]]
+    run run_driver compile-cover-letter.sh --software --lang es --json "$FIXTURES/auto.json"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"content/es-cover.tex holds 2 placeholder"* ]]
+}
