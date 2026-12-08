@@ -58,7 +58,7 @@ setup() {
     run preview_cover --crypto --json "$FIXTURES/hybrid-bogus.json"
     [ "$status" -eq 1 ]
     [[ "$output" == *"Invalid project ID: 'bogus'"* ]]
-    [[ "$output" == *"Valid IDs: ntru | aes | pixel-lab | thesis | security-portfolio"* ]]
+    [[ "$output" == *"Valid IDs: ntru | aes | pixel-lab | thesis | security-portfolio | claude-sandbox | ops-automation"* ]]
 }
 
 @test "everything removed: rejected" {

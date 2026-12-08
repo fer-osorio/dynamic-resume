@@ -257,6 +257,8 @@ Source of truth: `projects/project-definitions.json`. Snapshot; higher = selecte
 | pixel-lab | 7 | 8 | 9 | 8 | 6 |
 | thesis | 8 | 7 | 5 | 10 | 6 |
 | security-portfolio | 5 | 6 | 7 | 6 | 8 |
+| claude-sandbox | 4 | 10 | 10 | 3 | 8 |
+| ops-automation | 2 | 6 | 10 | 2 | 8 |
 
 ---
 

@@ -1,5 +1,5 @@
 {
   "company": { "name": "Example Corp", "position": "Engineer" },
   "job_requirements": { "primary": "post-quantum cryptography" },
-  "projects": { "mode": "auto", "remove": ["ntru", "aes", "thesis", "pixel-lab", "security-portfolio"] }
+  "projects": { "mode": "auto", "remove": ["ntru", "aes", "thesis", "pixel-lab", "security-portfolio", "claude-sandbox", "ops-automation"] }
 }

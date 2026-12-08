@@ -113,6 +113,50 @@
         "general": "Demonstrates communication skills, self-driven learning, and commitment to making complex technical concepts accessible to broad audiences"
       },
       "default": false
+    },
+    {
+      "id": "claude-sandbox",
+      "name": "Secure Sandbox for AI Coding Agents",
+      "technologies": ["Podman", "Docker", "Bash", "Squid", "bats"],
+      "url": "https://github.com/fer-osorio/claude-sandbox",
+      "short_description": "Hardened, ephemeral container sessions for AI coding agents with an egress allowlist, a documented threat model and CI-gated tests",
+      "relevance": {
+        "crypto": 4,
+        "security": 10,
+        "software": 10,
+        "applied": 3,
+        "general": 8
+      },
+      "descriptions": {
+        "crypto": "Container sandbox with a dedicated cryptography image profile, built on least-privilege isolation and a documented threat model",
+        "security": "Least-privilege container sandbox for AI coding agents: non-root user namespaces, all capabilities dropped, egress restricted to an allowlist through a Squid proxy, with a documented threat model and architecture decision records",
+        "software": "Container sandbox with per-project image profiles on one hardened base, ephemeral sessions, and 120+ automated tests in CI workflows that fail when fewer tests run than expected",
+        "applied": "Isolated, reproducible container environments for development, with per-project toolchain profiles and documented design decisions",
+        "general": "Shows security-first engineering applied to everyday tooling: isolation by default, decisions written down, and tests that guard them"
+      },
+      "default": false
+    },
+    {
+      "id": "ops-automation",
+      "name": "Operations Automation Suite",
+      "technologies": ["Python", "pandas", "openpyxl", "Outlook COM", "pytest"],
+      "url": "https://github.com/fer-osorio/excel-outlook-pipeline-docs",
+      "short_description": "Three Python pipelines turning Excel reports into Outlook drafts and workbooks for human review, built on own initiative in an operations role",
+      "relevance": {
+        "crypto": 2,
+        "security": 6,
+        "software": 10,
+        "applied": 2,
+        "general": 8
+      },
+      "descriptions": {
+        "crypto": "Python automation of recurring operational workflows, with validated inputs and extensive automated testing",
+        "security": "Operational automation with a person in the loop: every email is a draft for review, inputs are validated before processing, invalid rows are reported rather than dropped, and a run log prevents duplicate notifications",
+        "software": "Three Python pipelines sharing one architecture (layered configuration, transformation logic separate from I/O, templated email text), covered by 600+ automated tests including golden-file checks, run in CI on every push",
+        "applied": "Data pipelines that turn operational spreadsheets into reviewed reports, with validated inputs and automated tests",
+        "general": "Built on own initiative to improve the operations procedures I am responsible for, replacing manual reporting with tested, reviewable automation"
+      },
+      "default": false
     }
   ]
 }
