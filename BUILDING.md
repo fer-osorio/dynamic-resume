@@ -61,7 +61,7 @@ by hand.
 ## Tests
 
 The suite uses [bats-core](https://github.com/bats-core/bats-core). Design
-and rationale: [docs/designs/test-suite.md](docs/designs/test-suite.md).
+and rationale: [docs/designs/10-test-suite.md](docs/designs/10-test-suite.md).
 
 | Tool | Needed for |
 |------|-----------|

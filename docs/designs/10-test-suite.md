@@ -18,14 +18,14 @@ Changes made during implementation, 2026-12-06:
 - **Backslash escaping bug** found while writing `drivers.bats`; recorded
   as a known issue, with its test skipped until fixed.
 - **D2 verdict:** the pre-fix run passed the D2 render tests. See the
-  correction in [known-issues-fixes.md](known-issues-fixes.md#corrections).
+  correction in [8-known-issues-fixes.md](8-known-issues-fixes.md#corrections).
 
 ## Context
 
 The project has no tests and no CI (ARCHITECTURE.md §Facts stored in more
 than one place, BUILDING.md §Verify every variant). The #8 fixes were
 checked by hand with throwaway stubs
-([known-issues-fixes.md §Implementation plan](known-issues-fixes.md#implementation-plan)).
+([8-known-issues-fixes.md §Implementation plan](8-known-issues-fixes.md#implementation-plan)).
 Those checks disappear with the session, and the most important one never
 ran: the `\newcommand*` fix (D2) needs a real `pdflatex`, which this
 sandbox doesn't have and can't install.
@@ -80,7 +80,7 @@ change.
 | Tier | Needs | Content |
 |------|-------|---------|
 | 0 `static` | bash, python3 | `bash -n` on both drivers; `en`/`es` macro parity for the résumé and cover sets; all `*.json` files parse; every catalogue project has `relevance` and `descriptions` for all 5 roles; the `schema.json` project-ID enums equal the catalogue IDs (catches drift in the one duplicated fact left after #8); drivers are mode `100755` in git; all Markdown link fragments resolve. |
-| 1 `selection` | + stub | The 9 scenarios from known-issues-fixes.md, plus every `configs/examples/*.json` × every role it supports previews without error. |
+| 1 `selection` | + stub | The 9 scenarios from 8-known-issues-fixes.md, plus every `configs/examples/*.json` × every role it supports previews without error. |
 | 1 `drivers` | + stub | Résumé filename matrix (every optional flag, `--lang es`); company slug in the cover filename; a successful build and `--clean` leave planted `unrelated.{log,aux}` alone and delete the build's own files; missing `pdflatex` / `python3` is reported by name; a missing marker → exit 1 and the stub never called; a config path containing `'` and a space works; generated `.tex`: optional macros use `\newcommand*`, a newline in JSON becomes a space, `& % $ # _ { } ^ ~` are escaped. |
 | 2 `render` | + `pdflatex`, `pdftotext` | Build every résumé role × `en`/`es` and every cover role × `en`/`es`; each exits 0 and produces a PDF whose text contains that role's title. **#8 D2:** with `position` and `opening_hook` null, the text contains "Talent Acquisition Team" / "Equipo de Adquisición de Talento" and the default opening sentence, and contains no "Hiring Team" / "Equipo de Contratación". With both set, the reverse holds. |
 
