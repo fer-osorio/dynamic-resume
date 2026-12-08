@@ -409,20 +409,21 @@ def esc(s):
         return ""
     # Generated macros are short (\newcommand*), so they must not contain \par.
     s = re.sub(r"\s*\n\s*", " ", s)
-    for old, new in [
-        ("\\", "\\textbackslash{}"),
-        ("&",  "\\&"),
-        ("%",  "\\%"),
-        ("$",  "\\$"),
-        ("#",  "\\#"),
-        ("_",  "\\_"),
-        ("{",  "\\{"),
-        ("}",  "\\}"),
-        ("^",  "\\textasciicircum{}"),
-        ("~",  "\\textasciitilde{}"),
-    ]:
-        s = s.replace(old, new)
-    return s
+    # One pass, so no replacement is escaped again by a later one.
+    return s.translate(LATEX_ESCAPES)
+
+LATEX_ESCAPES = str.maketrans({
+    "\\": "\\textbackslash{}",
+    "&":  "\\&",
+    "%":  "\\%",
+    "$":  "\\$",
+    "#":  "\\#",
+    "_":  "\\_",
+    "{":  "\\{",
+    "}":  "\\}",
+    "^":  "\\textasciicircum{}",
+    "~":  "\\textasciitilde{}",
+})
 
 cfg = json.load(open(CONFIG))
 db  = json.load(open(PROJECT_DB))
