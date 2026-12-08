@@ -313,6 +313,45 @@
 \newcommand{\projectsection}{%
 	\section{\secKeyProjects}
 
+	% Projects from the current position (security/software only)
+	\showsecurityorsoftware{%
+		\subsection{\subSandbox}
+		\textit{
+			\dateSandbox \\
+			\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/claude-sandbox}{github.com/fer-osorio/claude-sandbox}
+		}
+
+		\begin{itemize}
+			\showsecurity{%
+				\item \projSandboxIsolationSecurity
+				\item \projSandboxAssuranceSecurity
+			}
+
+			\showsoftware{%
+				\item \projSandboxIsolationSoftware
+				\item \projSandboxAssuranceSoftware
+			}
+		\end{itemize}
+
+		\subsection{\subOpsSuite}
+		\textit{
+			\dateOpsSuite \\
+			\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/excel-outlook-pipeline-docs}{github.com/fer-osorio/excel-outlook-pipeline-docs}
+		}
+
+		\begin{itemize}
+			\showsecurity{%
+				\item \projOpsSuitePipelineSecurity
+				\item \projOpsSuiteAssuranceSecurity
+			}
+
+			\showsoftware{%
+				\item \projOpsSuitePipelineSoftware
+				\item \projOpsSuiteAssuranceSoftware
+			}
+		\end{itemize}
+	}
+
 	% Project 1: NTRU (quantum-resistant cryptography)
 	\subsection{\subNTRU}
 	\textit{

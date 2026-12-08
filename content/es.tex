@@ -23,6 +23,8 @@
 % =============================================================================
 % Subsection titles
 % =============================================================================
+\newcommand{\subSandbox}{Sandbox Seguro para Agentes de Programación con IA [Podman/Docker, Bash, Squid, bats]}
+\newcommand{\subOpsSuite}{Suite de Automatización de Operaciones [Python, pandas, openpyxl, Outlook COM, pytest]}
 \newcommand{\subNTRU}{Protocolo de Intercambio de Llaves Post-Cuántico [C++, NTRU]}
 \newcommand{\subAES}{Biblioteca de Cifrado AES [C/C++, CMake, GTest, Estándares NIST]}
 \newcommand{\subPixelLab}{Pixel Lab - Kit para Criptoanálisis de Imágenes [Python, NumPy, Bash Scripting]}
@@ -32,6 +34,8 @@
 % =============================================================================
 % Project date lines
 % =============================================================================
+\newcommand{\dateSandbox}{Marzo 2026 -- Presente (Mantenimiento activo)}
+\newcommand{\dateOpsSuite}{Mayo 2026 -- Presente (Mantenimiento activo)}
 \newcommand{\dateNTRU}{Marzo 2023 -- Junio 2025 (En mantenimiento y actualización activa)}
 \newcommand{\dateAES}{Enero 2024 -- Junio 2025 (En mantenimiento y actualización activa)}
 \newcommand{\datePixelLab}{Enero 2025 -- Presente (Desarrollo activo)}
@@ -166,6 +170,28 @@
 \newcommand{\expSeminarsShared}{Presentó resultados de investigación sobre criptografía post-cuántica en \textbf{más de 21 seminarios técnicos}, comunicando conceptos complejos de seguridad a audiencias de pregrado y posgrado.}
 
 \newcommand{\expResearchProductShared}{\textbf{Producto de investigación: artículo científico sobre criptografía post-cuántica e implementaciones eficientes} (actualmente en revisión editorial previo a publicación).}
+
+% =============================================================================
+% Agent sandbox project bullets (security/software only)
+% =============================================================================
+\newcommand{\projSandboxIsolationSecurity}{Construyó un sandbox de contenedores para ejecutar agentes de programación con IA con mínimo privilegio por defecto: mapeo de espacio de nombres de usuario sin root, todas las capacidades de Linux eliminadas, no-new-privileges, límites de memoria y salida de red restringida a una lista permitida mediante un proxy Squid en una red solo interna.}
+
+\newcommand{\projSandboxIsolationSoftware}{Construyó un sandbox de contenedores (Podman o Docker) para ejecutar agentes de programación con IA, con perfiles de imagen por proyecto (base, criptografía, Rust y su combinación) sobre una sola imagen base endurecida, y sesiones efímeras que no dejan estado.}
+
+\newcommand{\projSandboxAssuranceSecurity}{Documentó un modelo de amenazas y \textbf{14 registros de decisiones de arquitectura}, incluida la gestión de llaves del almacén de credenciales. \textbf{Más de 120 pruebas automatizadas se ejecutan en dos flujos de CI} que fallan si se ejecutan menos pruebas de las esperadas.}
+
+\newcommand{\projSandboxAssuranceSoftware}{\textbf{Más de 120 pruebas automatizadas en dos flujos de CI} que fallan si se ejecutan menos pruebas de las esperadas, de modo que un cambio de filtro no puede eliminar cobertura en silencio; decisiones de diseño registradas en \textbf{14 registros de decisiones de arquitectura}.}
+
+% =============================================================================
+% Operations automation suite bullets (security/software only)
+% =============================================================================
+\newcommand{\projOpsSuitePipelineSecurity}{Tres pipelines en Python que convierten reportes de Excel en borradores de Outlook y libros de trabajo para revisión humana. Las entradas se validan contra las columnas configuradas antes de procesarse, las filas inválidas van a un reporte de errores aparte en lugar de descartarse, y un registro de ejecuciones evita que un aviso se envíe dos veces.}
+
+\newcommand{\projOpsSuitePipelineSoftware}{Tres pipelines en Python (Excel de entrada; borrador de Outlook y libro de trabajo de salida) con una arquitectura común: configuración por capas (valores por defecto, TOML, opciones de CLI), lógica de transformación separada de la E/S y textos de correo basados en plantillas. Uno obtiene su entrada de un servidor remoto de reportes SSRS.}
+
+\newcommand{\projOpsSuiteAssuranceSecurity}{\textbf{Más de 600 pruebas automatizadas}, incluidas comparaciones con archivos de referencia de los correos y libros generados, ejecutadas en CI en cada push. Redactó análisis post mortem y una auditoría entre repositorios que separa las reglas documentadas de las que se hacen cumplir.}
+
+\newcommand{\projOpsSuiteAssuranceSoftware}{\textbf{Más de 600 pruebas automatizadas}, incluidas comparaciones con archivos de referencia de los correos y libros generados, ejecutadas en CI en cada push. Un análisis medido entre repositorios definió el orden de extracción de una biblioteca compartida.}
 
 % =============================================================================
 % NTRU project bullets
