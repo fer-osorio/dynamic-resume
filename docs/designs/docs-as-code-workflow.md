@@ -96,10 +96,15 @@ repo-root/
       001-<decision-slug>.md
       002-<decision-slug>.md
     designs/
-      <feature-slug>.md
+      docs-as-code-workflow.md
+      <issue-number>-<feature-slug>.md
     plans/
       <YYYY-MM>-<feature-slug>-v<N>.md
 ```
+
+Design documents are named after the issue they answer, so the filename
+shows which issue a design belongs to. The exception is this document,
+which belongs to no issue.
 
 `docs/planning/` is not part of the default layout above — it is scaffolded
 only when the injected `project-planning` skill is asked to begin planning
@@ -192,8 +197,8 @@ into an ADR as the final step.
 gh issue create --title "<type>: <short description>"
 
 # First commit: the design
-cp draft.md docs/designs/<feature-slug>.md
-git add docs/designs/<feature-slug>.md
+cp draft.md docs/designs/<issue-number>-<feature-slug>.md
+git add docs/designs/<issue-number>-<feature-slug>.md
 git commit -m "docs: design for <feature> (#<issue-number>)"
 
 # Code commits (one logical step per commit)
@@ -209,7 +214,7 @@ Design document structure: follow Step 6a of the `design` skill at
 Per ADR 007 of the claude-sandbox project, decision 5, a format an injected
 skill already carries is cited here rather than copied.
 
-**Artifacts produced:** GitHub Issue, `docs/designs/<slug>.md`,
+**Artifacts produced:** GitHub Issue, `docs/designs/<issue-number>-<slug>.md`,
 optionally `docs/adr/00N-<slug>.md`.
 
 ---
