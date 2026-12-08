@@ -205,6 +205,23 @@
 \newcommand{\professionalexperience}{%
 	\section{\secProfessionalExperience}
 
+	% Current position: title line for every role, bullets for security/software
+	\expOpsTitle
+
+	\showsecurityorsoftware{%
+		\begin{itemize}
+			\showsecurity{%
+				\item \expOpsAutomationSecurity
+			}
+
+			\showsoftware{%
+				\item \expOpsAutomationSoftware
+			}
+
+			\item \expOpsDevEnvShared
+		\end{itemize}
+	}
+
 	\expTitle
 
 	\begin{itemize}
