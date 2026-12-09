@@ -1,5 +1,5 @@
 # Shared helpers for the dynamic-resume test suite.
-# Design: docs/designs/test-suite.md. Load with: load helpers
+# Design: docs/designs/10-test-suite.md. Load with: load helpers
 #
 # DR_REPO is the repository under test (default: the checkout holding these
 # tests). Point it at a git worktree of an older commit to run today's tests

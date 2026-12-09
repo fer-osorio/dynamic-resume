@@ -281,7 +281,7 @@ project_ids_display() {
 
 # Selection order: ntru (unless removed), then add (JSON, then CLI), then
 # auto fill of the free slots. An explicit request that cannot be honoured
-# is an error. See docs/designs/known-issues-fixes.md §D1.
+# is an error. See docs/designs/8-known-issues-fixes.md §D1.
 select_projects() {
     local mode pid
     mode=$(json_get "$JSON_CONFIG" "projects.mode")

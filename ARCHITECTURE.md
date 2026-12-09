@@ -144,7 +144,7 @@ suffix, so variants never overwrite each other.
 `select_projects` in `compile-cover-letter.sh` fills at most three slots.
 Explicit requests go first, and a request that can't be honoured is an
 error, never a silent skip (decision record:
-[docs/designs/known-issues-fixes.md §D1](docs/designs/known-issues-fixes.md#d1-project-selection-explicit-picks-first-ki-2-ki-3)).
+[docs/designs/8-known-issues-fixes.md §D1](docs/designs/8-known-issues-fixes.md#d1-project-selection-explicit-picks-first-ki-2-ki-3)).
 
 ```mermaid
 flowchart TD

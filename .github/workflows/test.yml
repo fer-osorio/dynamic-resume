@@ -1,4 +1,4 @@
-# Runs the bats suite with TeX Live; see docs/designs/test-suite.md.
+# Runs the bats suite with TeX Live; see docs/designs/10-test-suite.md.
 name: tests
 
 on:

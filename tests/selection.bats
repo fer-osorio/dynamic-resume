@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Tier 1: cover-letter project selection (docs/designs/known-issues-fixes.md
+# Tier 1: cover-letter project selection (docs/designs/8-known-issues-fixes.md
 # §D1). Role --crypto ranks: ntru 10, aes 9, thesis 8, pixel-lab 7,
 # security-portfolio 5.
 
