@@ -55,7 +55,7 @@ Both systems support the same role flags:
 |------|-------|----------|
 | `--crypto` | Cryptography Engineer | Defense contractors, cryptography-focused companies, research labs |
 | `--security` | Security Engineer | Tech companies, cybersecurity vendors, fintech |
-| `--software` | Software Engineer | General tech, startups, product teams |
+| `--software` | Software Engineer (Secure Development) | Product teams and platform teams hiring for secure SDLC, security-minded engineering, startups |
 | `--applied` | Applied Cryptographer | R&D teams, research institutions, academic-industry hybrid roles |
 | `--general` | General Application | Cover letters only: networking, open applications |
 
@@ -368,7 +368,7 @@ Toolchain problems (missing `pdflatex`, `.sty` files, permissions): [BUILDING.md
 |---------------------|------------------|
 | "Cryptography", "post-quantum", "cryptographic protocols" | `--crypto` |
 | "Security engineer", "cryptographic implementations", "NIST compliance" | `--security` |
-| "Software engineer", "backend", "C++", "systems" | `--software` |
+| "Software engineer", "secure development", "SSDLC", "platform", "backend" | `--software` |
 | "Applied cryptographer", "research", "R&D" | `--applied` |
 
 ### Resume Length Guidelines

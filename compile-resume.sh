@@ -88,7 +88,7 @@ show_help() {
     echo -e "${BOLD}ROLES (choose exactly one):${NC}"
     echo -e "  ${CYAN}--crypto${NC}              Cryptography Engineer (most specialized)"
     echo -e "  ${CYAN}--security${NC}            Security Engineer (Cryptography Focus)"
-    echo -e "  ${CYAN}--software${NC}            Software Engineer (Security Focus)"
+    echo -e "  ${CYAN}--software${NC}            Software Engineer (Secure Development)"
     echo -e "  ${CYAN}--applied${NC}             Applied Cryptographer (research focus)"
     echo ""
     echo -e "${BOLD}OPTIONS:${NC}"
@@ -170,7 +170,7 @@ set_role() {
             ;;
         software)
             ROLE_FLAG="softwareengineertrue"
-            ROLE_NAME="Software Engineer (Security Focus)"
+            ROLE_NAME="Software Engineer (Secure Development)"
             OUTPUT_SUFFIX="software-engineer"
             ;;
         applied)

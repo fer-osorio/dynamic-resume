@@ -56,7 +56,7 @@
 % =============================================================================
 \newcommand{\roleTitleCrypto}{Ingeniero en Criptografía}
 \newcommand{\roleTitleSecurity}{Ingeniero de Seguridad (Esp. en Criptografía)}
-\newcommand{\roleTitleSoftware}{Ingeniero de Software (Esp. en Seguridad)}
+\newcommand{\roleTitleSoftware}{Ingeniero de Software (Desarrollo Seguro)}
 \newcommand{\roleTitleApplied}{Criptógrafo Aplicado}
 
 % =============================================================================
@@ -71,7 +71,7 @@
 }
 
 \newcommand{\summarySoftware}{%
-	Ingeniero de software con especialización en seguridad y criptografía: programación de sistemas en C/C++, pruebas automatizadas y optimización de rendimiento, demostradas en una biblioteca AES y un criptosistema post-cuántico NTRU. Actualmente Subdirector de Operaciones en una empresa minorista, donde entrega automatización probada en Python y entornos de desarrollo en contenedores. En búsqueda de roles en ingeniería de software para construir sistemas seguros.%
+	Ingeniero de software enfocado en desarrollo seguro: modelado de amenazas, mínimo privilegio, validación de entradas y compuertas de pruebas en CI, aplicados en un sandbox de contenedores endurecido para agentes de IA y en automatización operativa probada. Profundidad criptográfica desde la investigación post-cuántica: un intercambio de llaves NTRU y una biblioteca AES con llaves en HSM. Actualmente Subdirector de Operaciones en una empresa minorista.%
 }
 
 \newcommand{\summaryApplied}{%
@@ -89,7 +89,7 @@
 
 \newcommand{\skillsToolsCryptoSec}{\textbf{Programación y Herramientas:} C/C++, Python, Bash, Java, JavaScript; OpenSSL, GMP, HSM con PKCS\#11, Vectores de Prueba NIST; Git, Linux.}
 
-\newcommand{\skillsSoftwareEngSoftware}{\textbf{Ingeniería de Software:} Arquitectura de Sistemas y Patrones de Diseño, Pruebas Automatizadas (Unitarias, Integración, Sistema, Archivos de Referencia), CI/CD, Perfilado de Rendimiento.}
+\newcommand{\skillsSoftwareEngSoftware}{\textbf{Desarrollo Seguro:} Modelado de Amenazas (STRIDE), Mínimo Privilegio, Validación de Entradas, Revisión Humana de Resultados Automatizados, Pruebas Automatizadas (Unitarias, Integración, Archivos de Referencia), Registros de Decisiones de Arquitectura.}
 
 \newcommand{\skillsResearchApplied}{\textbf{Investigación y Análisis:} Diseño y Análisis de Protocolos Criptográficos, Pruebas de Seguridad, Modelado Matemático, Análisis de Complejidad Algorítmica, Escritura Académica.}
 
@@ -97,7 +97,7 @@
 
 \newcommand{\skillsCryptoLibsApplied}{\textbf{Bibliotecas y Herramientas:} C/C++, Python, OpenSSL, GMP, Suites de Validación NIST, Suites de Pruebas Estadísticas, LaTeX, Linux.}
 
-\newcommand{\skillsPlatformSecurity}{\textbf{Seguridad de Plataforma:} Endurecimiento de Contenedores (Podman/Docker sin root, Eliminación de Capacidades, Espacios de Nombres de Usuario), Lista Permitida de Salida (Squid), Compuertas de Pruebas en CI (GitHub Actions), Registros de Decisiones de Arquitectura.}
+\newcommand{\skillsPlatformSecurity}{\textbf{Seguridad de Plataforma:} Endurecimiento de Contenedores (Podman/Docker sin root, Eliminación de Capacidades, Espacios de Nombres de Usuario), Lista Permitida de Salida (Squid), Compuertas de Pruebas en CI (GitHub Actions).}
 
 \newcommand{\skillsAcademicApplied}{\textbf{Comunicación Académica:} Presentaciones en Conferencias, más de 21 Seminarios Técnicos, Contenido Educativo, Documentación de Investigación.}
 
@@ -133,7 +133,7 @@
 
 \newcommand{\expAesSecurity}{Optimizó una biblioteca AES \textbf{con almacenamiento de llaves en HSM basado en PKCS\#11}, \textbf{duplicando el rendimiento} en el cifrado de datos a gran escala.}
 
-\newcommand{\expAesSoftware}{Diseñó y optimizó una biblioteca AES \textbf{con almacenamiento de llaves en HSM basado en PKCS\#11}, \textbf{duplicando el rendimiento} y manteniendo la conformidad con NIST FIPS 197.}
+\newcommand{\expAesSoftware}{Diseñó y optimizó una biblioteca AES con gestión de llaves mediante PKCS\#11 y almacenamiento en HSM, \textbf{duplicando el rendimiento} y manteniendo la conformidad con NIST FIPS 197.}
 
 \newcommand{\expAesApplied}{Optimizó una implementación de AES, \textbf{reduciendo la latencia a la mitad} mediante acceso a memoria consciente de caché y análisis algorítmico.}
 
@@ -142,7 +142,7 @@
 
 \newcommand{\expValidationSecurity}{Desarrolló suites de pruebas de seguridad sobre vectores de prueba NIST (FIPS 197, SP 800-38A), \textbf{con cobertura de pruebas al 100\%} y validación automatizada de propiedades criptográficas.}
 
-\newcommand{\expValidationSoftware}{Construyó suites de pruebas automatizadas y pipelines CI/CD para validación criptográfica: \textbf{más de 200 casos de prueba automatizados}.}
+\newcommand{\expValidationSoftware}{Construyó suites de pruebas automatizadas contra vectores de prueba NIST, ejecutadas en pipelines CI/CD: \textbf{más de 200 casos de prueba automatizados}.}
 
 \newcommand{\expValidationApplied}{Diseñó un método de validación que combina vectores de prueba NIST con análisis de entropía, chi-cuadrada y correlación. \textbf{Validó la aleatoriedad en más de 10,000 operaciones de cifrado}.}
 
@@ -160,7 +160,7 @@
 % =============================================================================
 \newcommand{\projSandboxIsolationSecurity}{Sandbox de contenedores para agentes de IA con mínimo privilegio: espacios de nombres de usuario sin root, todas las capacidades eliminadas, no-new-privileges, límites de memoria y salida de red limitada a una lista permitida mediante un proxy Squid.}
 
-\newcommand{\projSandboxIsolationSoftware}{Sandbox de contenedores (Podman o Docker) para agentes de programación con IA: perfiles de imagen por proyecto sobre una sola imagen base endurecida, y sesiones efímeras que no dejan estado.}
+\newcommand{\projSandboxIsolationSoftware}{Sandbox de contenedores (Podman o Docker) para agentes de programación con IA con mínimo privilegio por defecto: sin root, todas las capacidades eliminadas, salida de red limitada a una lista permitida mediante un proxy Squid; perfiles de imagen por proyecto sobre una imagen base endurecida.}
 
 \newcommand{\projSandboxAssuranceSecurity}{Modelo de amenazas y \textbf{14 registros de decisiones de arquitectura}; \textbf{más de 120 pruebas automatizadas} en dos flujos de CI que fallan si se ejecutan menos pruebas de las esperadas.}
 
@@ -171,7 +171,7 @@
 % =============================================================================
 \newcommand{\projOpsSuitePipelineSecurity}{Tres pipelines en Python que convierten reportes de Excel en borradores de Outlook para revisión humana: entradas validadas contra las columnas configuradas, filas inválidas reportadas en lugar de descartadas, y un registro de ejecuciones que evita avisos duplicados.}
 
-\newcommand{\projOpsSuitePipelineSoftware}{Tres pipelines en Python (Excel de entrada; borrador de Outlook y libro de salida) con una arquitectura común: configuración por capas (valores por defecto, TOML, CLI), transformación separada de la E/S, correos con plantillas; uno lee de un servidor SSRS remoto.}
+\newcommand{\projOpsSuitePipelineSoftware}{Tres pipelines en Python (Excel de entrada; borradores de Outlook de salida para revisión humana): entradas validadas contra las columnas configuradas, filas inválidas reportadas en lugar de descartadas; configuración por capas (valores por defecto, TOML, CLI) y transformación separada de la E/S.}
 
 \newcommand{\projOpsSuiteAssuranceSecurity}{\textbf{Más de 600 pruebas automatizadas}, incluidas comparaciones con archivos de referencia, ejecutadas en CI en cada push; análisis post mortem y una auditoría entre repositorios de reglas documentadas frente a reglas aplicadas.}
 

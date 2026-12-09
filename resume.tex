@@ -137,50 +137,30 @@
 	\section{\secTechnicalSkills}
 
 	\begin{itemize}
-		% Cryptography skills - FIRST for crypto/applied roles
-		\showcryptoorsecurity{%
-			\item \skillsCryptoSecShared
-		}
-
-		% Programming - FIRST for software role, SECOND for others
-		\showsoftware{%
-			\item \skillsProgrammingLangSoftware
-		}
-
-		% Role-specific engineering skills
-		\showcryptoorsecurity{%
-			\item \skillsSecurityEngShared
-		}
-
+		% Software: secure development and platform security first, then
+		% languages and tools (design 17 §D5)
 		\showsoftware{%
 			\item \skillsSoftwareEngSoftware
+			\item \skillsPlatformSecurity
+			\item \skillsProgrammingLangSoftware
+			\item \skillsDevToolsSoftware
+		}
+
+		% Crypto and security: cryptography first
+		\showcryptoorsecurity{%
+			\item \skillsCryptoSecShared
+			\item \skillsSecurityEngShared
+			\item \skillsToolsCryptoSec
+		}
+
+		% Platform and operational security (current position)
+		\showsecurity{%
+			\item \skillsPlatformSecurity
 		}
 
 		\showapplied{%
 			\item \skillsResearchApplied
-		}
-
-		% Development tools emphasis varies
-		\showsoftware{%
-			\item \skillsDevToolsSoftware
-		}
-
-		\showcryptoorsecurity{%
-			\item \skillsToolsCryptoSec
-		}
-
-		\showapplied{%
 			\item \skillsCryptoLibsApplied
-		}
-
-		% Platform and operational security (current position)
-		\showsecurityorsoftware{%
-			\item \skillsPlatformSecurity
-		}
-
-		% Documentation emphasis varies
-
-		\showapplied{%
 			\item \skillsAcademicApplied
 		}
 

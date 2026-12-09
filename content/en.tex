@@ -56,7 +56,7 @@
 % =============================================================================
 \newcommand{\roleTitleCrypto}{Cryptography Engineer}
 \newcommand{\roleTitleSecurity}{Security Engineer (Cryptography Focus)}
-\newcommand{\roleTitleSoftware}{Software Engineer (Security Focus)}
+\newcommand{\roleTitleSoftware}{Software Engineer (Secure Development)}
 \newcommand{\roleTitleApplied}{Applied Cryptographer}
 
 % =============================================================================
@@ -71,7 +71,7 @@
 }
 
 \newcommand{\summarySoftware}{%
-	Software engineer with a security and cryptography specialization: C/C++ systems programming, automated testing and performance optimization, shown in an AES library and an NTRU post-quantum cryptosystem. Currently Assistant Director of Operations at a retail company, delivering tested Python automation and containerized development environments. Seeking software engineering roles building secure systems.%
+	Software engineer focused on secure development: threat modeling, least privilege, input validation and CI test gates, applied in a hardened container sandbox for AI coding agents and in tested operations automation. Cryptography depth from post-quantum research: an NTRU key exchange and an AES library with HSM key storage. Currently Assistant Director of Operations at a retail company.%
 }
 
 \newcommand{\summaryApplied}{%
@@ -89,7 +89,7 @@
 
 \newcommand{\skillsToolsCryptoSec}{\textbf{Programming \& Tools:} C/C++, Python, Bash, Java, JavaScript; OpenSSL, GMP, PKCS\#11 HSM, NIST Test Vectors; Git, Linux.}
 
-\newcommand{\skillsSoftwareEngSoftware}{\textbf{Software Engineering:} System Architecture \& Design Patterns, Automated Testing (Unit, Integration, System, Golden-File), CI/CD, Performance Profiling.}
+\newcommand{\skillsSoftwareEngSoftware}{\textbf{Secure Development:} Threat Modeling (STRIDE), Least Privilege, Input Validation, Human Review of Automated Output, Automated Testing (Unit, Integration, Golden-File), Architecture Decision Records.}
 
 \newcommand{\skillsResearchApplied}{\textbf{Research \& Analysis:} Cryptographic Protocol Design \& Analysis, Security Proofs, Mathematical Modeling, Algorithm Complexity Analysis, Academic Writing.}
 
@@ -97,7 +97,7 @@
 
 \newcommand{\skillsCryptoLibsApplied}{\textbf{Libraries \& Tools:} C/C++, Python, OpenSSL, GMP, NIST Validation Suites, Statistical Test Suites, LaTeX, Linux.}
 
-\newcommand{\skillsPlatformSecurity}{\textbf{Platform Security:} Container Hardening (Rootless Podman/Docker, Capability Dropping, User Namespaces), Egress Allowlisting (Squid), CI Test Gates (GitHub Actions), Architecture Decision Records.}
+\newcommand{\skillsPlatformSecurity}{\textbf{Platform Security:} Container Hardening (Rootless Podman/Docker, Capability Dropping, User Namespaces), Egress Allowlisting (Squid), CI Test Gates (GitHub Actions).}
 
 \newcommand{\skillsAcademicApplied}{\textbf{Academic Communication:} Conference Presentations, 21+ Technical Seminars, Educational Content, Research Documentation.}
 
@@ -133,7 +133,7 @@
 
 \newcommand{\expAesSecurity}{Optimized an AES library \textbf{with PKCS\#11-based HSM key storage}, \textbf{doubling throughput} for large-scale data encryption.}
 
-\newcommand{\expAesSoftware}{Designed and optimized an AES library \textbf{with PKCS\#11-based HSM key storage}, \textbf{doubling throughput} while keeping NIST FIPS 197 compliance.}
+\newcommand{\expAesSoftware}{Designed and optimized an AES library with key management through PKCS\#11 and HSM storage, \textbf{doubling throughput} while keeping NIST FIPS 197 compliance.}
 
 \newcommand{\expAesApplied}{Optimized an AES implementation, \textbf{halving latency} through cache-aware memory access and algorithmic analysis.}
 
@@ -142,7 +142,7 @@
 
 \newcommand{\expValidationSecurity}{Developed security test suites on NIST test vectors (FIPS 197, SP 800-38A), \textbf{with 100\% test coverage} and automated validation of cryptographic properties.}
 
-\newcommand{\expValidationSoftware}{Built automated test suites and CI/CD pipelines for cryptographic validation: \textbf{200+ automated test cases}.}
+\newcommand{\expValidationSoftware}{Built automated test suites against NIST test vectors, run in CI/CD pipelines: \textbf{200+ automated test cases}.}
 
 \newcommand{\expValidationApplied}{Designed a validation method combining NIST test vectors with entropy, chi-square and correlation analysis. \textbf{Validated randomness across 10,000+ encryption operations}.}
 
@@ -160,7 +160,7 @@
 % =============================================================================
 \newcommand{\projSandboxIsolationSecurity}{Container sandbox for AI coding agents with least privilege: non-root user namespaces, all capabilities dropped, no-new-privileges, memory limits, and egress allowlisted through a Squid proxy.}
 
-\newcommand{\projSandboxIsolationSoftware}{Container sandbox (Podman or Docker) for AI coding agents: per-project image profiles layered on one hardened base image, and ephemeral sessions that leave no state behind.}
+\newcommand{\projSandboxIsolationSoftware}{Container sandbox (Podman or Docker) for AI coding agents with least privilege by default: non-root, all capabilities dropped, egress allowlisted through a Squid proxy; per-project image profiles on one hardened base image.}
 
 \newcommand{\projSandboxAssuranceSecurity}{Threat model and \textbf{14 architecture decision records}; \textbf{120+ automated tests} in two CI workflows that fail when fewer tests run than expected.}
 
@@ -171,7 +171,7 @@
 % =============================================================================
 \newcommand{\projOpsSuitePipelineSecurity}{Three Python pipelines turning Excel reports into Outlook drafts for human review: inputs validated against the configured columns, invalid rows reported rather than dropped, and a run log that prevents duplicate notifications.}
 
-\newcommand{\projOpsSuitePipelineSoftware}{Three Python pipelines (Excel in, Outlook draft and workbook out) on one architecture: layered configuration (defaults, TOML, CLI), transformation separate from I/O, templated email; one reads from a remote SSRS server.}
+\newcommand{\projOpsSuitePipelineSoftware}{Three Python pipelines (Excel in, Outlook drafts out for human review): inputs validated against the configured columns, invalid rows reported rather than dropped; layered configuration (defaults, TOML, CLI) and transformation kept separate from I/O.}
 
 \newcommand{\projOpsSuiteAssuranceSecurity}{\textbf{600+ automated tests}, including golden-file checks, run in CI on every push; postmortems and a cross-repository audit of documented versus enforced rules.}
 
