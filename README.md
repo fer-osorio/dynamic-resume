@@ -359,9 +359,7 @@ Toolchain problems (missing `pdflatex`, `.sty` files, permissions): [BUILDING.md
 
 ### Resume Length Guidelines
 
-- **1 page:** `--software` — exclude thesis, exclude soft skills
-- **1.5–2 pages:** `--security` / `--crypto` — include thesis OR soft skills
-- **2 pages:** `--applied` — include thesis AND soft skills
+The budget is **at most 2 pages, with Professional Experience ending on page 1**. After every build the résumé driver reads the page count from the pdflatex log and the page where the experience section ends from the `.aux` file, and warns when either is over budget, or when it can't find them. The warning doesn't stop the build, so a deliberately long variant (`--thesis --conferences`) still produces a PDF.
 
 ### Verifying All Variants
 

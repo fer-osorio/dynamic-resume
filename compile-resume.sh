@@ -41,6 +41,10 @@ SUPPORTED_LANGS=("en" "es")
 PREVIEW_MODE=false
 CLEAN_ONLY=false
 
+# Page budget (docs/designs/17-resume-config-and-length.md §D3)
+MAX_PAGES=2
+EXPERIENCE_LAST_PAGE=1
+
 # Config file (docs/designs/17-resume-config-and-length.md §D1). CLI flags win
 # over it; it wins over the role's defaults. CLI_SET lists what the CLI set.
 LOCAL_CONFIG="config.local.json"
@@ -268,6 +272,27 @@ load_config() {
                 ;;
         esac
     done <<< "$parsed"
+}
+
+# check_length <job>: warns when the PDF exceeds MAX_PAGES or Professional
+# Experience ends after EXPERIENCE_LAST_PAGE. Reads the page count from the log
+# (joined, since TeX wraps long lines) and the page of \label{dr:end-experience}
+# from the .aux. Warns, too, when either cannot be found.
+check_length() {
+    local job=$1 pages exp_page
+    pages=$(tr -d '\n' < "$job.log" 2>/dev/null \
+        | grep -o 'Output written on [^(]*([0-9]* page' | grep -o '[0-9]* page$' | grep -o '^[0-9]*')
+    exp_page=$(sed -n 's/^\\newlabel{dr:end-experience}{{[^}]*}{\([0-9][0-9]*\)}.*/\1/p' "$job.aux" 2>/dev/null)
+    if [ -z "$pages" ] || [ -z "$exp_page" ]; then
+        print_warning "Could not measure the page budget (page count: ${pages:-not found}; end of experience: ${exp_page:-not found}); check the PDF."
+        return
+    fi
+    if [ "$pages" -gt "$MAX_PAGES" ]; then
+        print_warning "The PDF runs to ${pages} pages (budget: ${MAX_PAGES})."
+    fi
+    if [ "$exp_page" -gt "$EXPERIENCE_LAST_PAGE" ]; then
+        print_warning "Professional Experience ends on page ${exp_page} (budget: page ${EXPERIENCE_LAST_PAGE})."
+    fi
 }
 
 validate_role() {
@@ -703,6 +728,7 @@ if pdflatex -interaction=nonstopmode -jobname="${OUTPUT_FILE%.pdf}" temp_resume.
     echo ""
     print_success "Output file: ${BOLD}${OUTPUT_FILE}${NC}"
     warn_placeholders "$CONTENT_FILE" "$CONTENT_FILE"
+    check_length "${OUTPUT_FILE%.pdf}"
 
     # Clean up auxiliary files
     clean_auxiliary_files "${OUTPUT_FILE%.pdf}"

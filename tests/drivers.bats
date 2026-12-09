@@ -292,3 +292,32 @@ JSON
     git -C "$DR_REPO" check-ignore -q config.local.json
     [ -n "$(git -C "$DR_REPO" ls-files config.local.example.json)" ]
 }
+
+# --- Page budget (design 17 §D3) ---
+
+@test "resume driver warns when the PDF overflows its page budget" {
+    local -a cases=(
+        "3 1|The PDF runs to 3 pages"
+        "2 2|Professional Experience ends on page 2"
+        "none 1|Could not measure the page budget"
+        "2 none|Could not measure the page budget"
+    )
+    local c pages exp want failed=()
+    for c in "${cases[@]}"; do
+        read -r pages exp <<<"${c%|*}"; want=${c#*|}
+        run env STUB_PAGES="$pages" STUB_EXP_PAGE="$exp" bash -c \
+            "cd '$SANDBOX' && echo n | PATH='$STUB_PATH' bash compile-resume.sh --software 2>&1"
+        [ "$status" -eq 0 ] && [[ "$output" == *"$want"* ]] \
+            || failed+=("pages=$pages exp=$exp: want '$want': ${output: -300}")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+@test "resume driver is silent when the PDF fits its page budget" {
+    run env STUB_PAGES=2 STUB_EXP_PAGE=1 bash -c \
+        "cd '$SANDBOX' && echo n | PATH='$STUB_PATH' bash compile-resume.sh --software 2>&1"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"pages (budget"* ]]
+    [[ "$output" != *"Professional Experience ends"* ]]
+    [[ "$output" != *"Could not measure"* ]]
+}
