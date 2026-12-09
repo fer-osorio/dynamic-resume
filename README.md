@@ -136,6 +136,8 @@ resume-<role>[-thesis][-soft][-conf][-no-pixel-lab][-no-sec-portfolio][-<lang>].
 \showengineering{\item Bullet shown for every role except --applied}
 ```
 
+A figure you don't have yet goes in as `\placeholder{N hours}`: it prints as **[N hours]**, and both drivers warn after a build while the content file still holds any. Check the PDF before sending it.
+
 Section order is the sequence of section macros (`\professionalsummary`, `\technicalskills`, …) after `\begin{document}` in `resume.tex`. Adding a role, language, or project touches several files: follow [ARCHITECTURE.md §Extension checklists](ARCHITECTURE.md#extension-checklists).
 
 ---
@@ -196,7 +198,7 @@ The script checks the required fields and project IDs itself; `configs/schema.js
 
 `remove` (JSON or `--remove-project`) excludes a project from both explicit picks and automatic filling; an ID in both `add` and `remove` is an error. Details: [ARCHITECTURE.md §Project selection](ARCHITECTURE.md#project-selection).
 
-**Project IDs:** `ntru` · `aes` · `pixel-lab` · `thesis` · `security-portfolio`
+**Project IDs:** `ntru` · `aes` · `pixel-lab` · `thesis` · `security-portfolio` · `claude-sandbox` · `ops-automation`
 
 ### CLI Reference
 
