@@ -194,9 +194,10 @@ one, update every location listed:
 
 | Fact | Locations |
 |------|-----------|
-| Role set | both drivers (`case` arms, `validate_role` message, `show_help`); both masters (`\show*` helpers, header/footer title lines); `roleTitle*` and per-role body macros in every `content/*.tex`; `relevance`/`descriptions` keys in `project-definitions.json`; README tables |
+| Role set | both drivers (`case` arms, `validate_role` message, `show_help`; in `compile-resume.sh` also `set_role` and `ROLES` in `CONFIG_PARSER`); both masters (`\show*` helpers, header/footer title lines); `roleTitle*` and per-role body macros in every `content/*.tex`; `relevance`/`descriptions` keys in `project-definitions.json`; README tables |
 | Project IDs | `project-definitions.json` (the driver reads its IDs from here); `schema.json` `enum` ×2 (static, kept by hand); README |
 | Résumé projects | One `\project*` macro per ID in `resume.tex` + `sub*`/`date*`/body macros in `content/{en,es}.tex`; the ID table, per-project roles and per-role defaults in `compile-resume.sh` (`static.bats` checks IDs against macros). **Not** read from `project-definitions.json`. |
+| Résumé config keys | `CONFIG_PARSER` and `load_config` in `compile-resume.sh`; README §Config File; `config.local.example.json` |
 | Languages | `SUPPORTED_LANGS` in both drivers; `show_help` in both; the `content/` file set |
 | Contact details, author name | `resume.tex` and `cover-letter.tex` (header, `\hypersetup`), separately |
 

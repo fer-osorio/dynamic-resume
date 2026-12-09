@@ -41,6 +41,14 @@ SUPPORTED_LANGS=("en" "es")
 PREVIEW_MODE=false
 CLEAN_ONLY=false
 
+# Config file (docs/designs/17-resume-config-and-length.md §D1). CLI flags win
+# over it; it wins over the role's defaults. CLI_SET lists what the CLI set.
+LOCAL_CONFIG="config.local.json"
+CONFIG_FILE=""
+NO_CONFIG=false
+CLI_SET=" "
+OUTPUT_OVERRIDE=""
+
 # =============================================================================
 # Helper Functions
 # =============================================================================
@@ -86,6 +94,9 @@ show_help() {
     echo -e "  ${CYAN}--no-pixel-lab${NC}        Remove the Pixel Lab project"
     echo -e "  ${CYAN}--no-sec-portfolio${NC}    Exclude security portfolio section (included by default)"
     echo -e "  ${CYAN}--lang <code>${NC}         Output language: en (default), es"
+    echo -e "  ${CYAN}--config <file>${NC}       Read role, language, projects and sections from a JSON file"
+    echo -e "                        (default: ${LOCAL_CONFIG} when it exists; flags override it)"
+    echo -e "  ${CYAN}--no-config${NC}           Do not read ${LOCAL_CONFIG}"
     echo -e "  ${CYAN}--preview${NC}             Show configuration without compiling"
     echo -e "  ${CYAN}--clean${NC}               Clean auxiliary files and exit"
     echo -e "  ${CYAN}--help${NC}                Show this help message"
@@ -135,6 +146,128 @@ warn_placeholders() {
     if [ "$n" -gt 0 ]; then
         print_warning "${label} holds ${n} placeholder(s) (\\placeholder{...}); check the PDF before sending it."
     fi
+}
+
+# set_role <crypto|security|software|applied>
+set_role() {
+    ROLE="$1"
+    case $1 in
+        crypto)
+            ROLE_FLAG="cryptoengineertrue"
+            ROLE_NAME="Cryptography Engineer"
+            OUTPUT_SUFFIX="cryptography-engineer"
+            ;;
+        security)
+            ROLE_FLAG="securityengineertrue"
+            ROLE_NAME="Security Engineer (Cryptography Focus)"
+            OUTPUT_SUFFIX="security-engineer"
+            ;;
+        software)
+            ROLE_FLAG="softwareengineertrue"
+            ROLE_NAME="Software Engineer (Security Focus)"
+            OUTPUT_SUFFIX="software-engineer"
+            ;;
+        applied)
+            ROLE_FLAG="appliedcryptotrue"
+            ROLE_NAME="Applied Cryptographer"
+            OUTPUT_SUFFIX="applied-cryptographer"
+            ;;
+    esac
+}
+
+# Checks the config's shape and values, then prints one key=value line per
+# setting. Values are restricted to safe characters, so the shell can read them
+# without quoting. Project IDs are checked against the table afterwards.
+CONFIG_PARSER='
+import json, re, sys
+KEYS = ("role", "lang", "projects", "sections", "output")
+ROLES = ("crypto", "security", "software", "applied")
+SECTIONS = ("secPortfolio", "softSkills", "conferences")
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        c = json.load(f)
+except OSError as e:
+    fail("cannot read it: %s" % e.strerror)
+except ValueError as e:
+    fail("invalid JSON: %s" % e)
+if not isinstance(c, dict):
+    fail("the top level must be an object")
+for k in c:
+    if k not in KEYS:
+        fail("unknown key %r (valid keys: %s)" % (k, ", ".join(KEYS)))
+if "role" in c:
+    if c["role"] not in ROLES:
+        fail("role must be one of: %s" % ", ".join(ROLES))
+    print("role=" + c["role"])
+if "lang" in c:
+    if not isinstance(c["lang"], str) or not re.fullmatch(r"[a-z]{2,3}", c["lang"]):
+        fail("lang must be a language code such as en")
+    print("lang=" + c["lang"])
+if "projects" in c:
+    p = c["projects"]
+    if not isinstance(p, list) or not all(
+            isinstance(i, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]*", i) for i in p):
+        fail("projects must be a list of project IDs")
+    print("projects=" + " ".join(p))
+if "sections" in c:
+    s = c["sections"]
+    if not isinstance(s, dict):
+        fail("sections must be an object")
+    for k, v in s.items():
+        if k not in SECTIONS:
+            fail("unknown section %r (valid: %s)" % (k, ", ".join(SECTIONS)))
+        if not isinstance(v, bool):
+            fail("section %r must be true or false" % k)
+        print("%s=%s" % (k, str(v).lower()))
+if "output" in c:
+    o = c["output"]
+    if not isinstance(o, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*[.]pdf", o):
+        fail("output must be a file name ending in .pdf, with no directory")
+    print("output=" + o)
+'
+
+# load_config <file>: applies the config wherever the CLI did not set a value.
+load_config() {
+    local file=$1 parsed line key val
+    if ! command -v python3 &>/dev/null; then
+        print_error "Missing dependency: python3 (to read ${file})"
+        exit 1
+    fi
+    if ! parsed=$(python3 -I -c "$CONFIG_PARSER" "$file" 2>&1); then
+        print_error "Config ${file}: ${parsed}"
+        exit 1
+    fi
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        key=${line%%=*}
+        val=${line#*=}
+        case "$key" in
+            role)
+                [ -n "$ROLE" ] || set_role "$val"
+                ;;
+            projects)
+                read -r -a PROJECTS <<< "$val"
+                PROJECTS_SET=true
+                ;;
+            output)
+                OUTPUT_OVERRIDE="$val"
+                ;;
+            *)
+                [[ "$CLI_SET" == *" $key "* ]] && continue
+                case "$key" in
+                    lang)         DOC_LANG="$val" ;;
+                    secPortfolio) INCLUDE_SEC_PORTFOLIO="$val" ;;
+                    softSkills)   INCLUDE_SOFT_SKILLS="$val" ;;
+                    conferences)  INCLUDE_CONFERENCES="$val" ;;
+                esac
+                ;;
+        esac
+    done <<< "$parsed"
 }
 
 validate_role() {
@@ -250,6 +383,10 @@ check_dependencies() {
 }
 
 build_output_filename() {
+    if [ -n "$OUTPUT_OVERRIDE" ]; then
+        echo "$OUTPUT_OVERRIDE"
+        return
+    fi
     local filename="resume-${OUTPUT_SUFFIX}" p defaults
     read -r -a defaults <<< "$(default_projects "$ROLE")"
 
@@ -336,7 +473,8 @@ show_preview() {
 # Argument Parsing
 # =============================================================================
 
-if [ $# -eq 0 ]; then
+# With no arguments: build from config.local.json if there is one, else help.
+if [ $# -eq 0 ] && [ ! -f "$LOCAL_CONFIG" ]; then
     show_help
     exit 0
 fi
@@ -349,55 +487,46 @@ while [ $# -gt 0 ]; do
                 print_error "Multiple roles specified. Choose only one role."
                 exit 1
             fi
-            ROLE="crypto"
-            ROLE_FLAG="cryptoengineertrue"
-            ROLE_NAME="Cryptography Engineer"
-            OUTPUT_SUFFIX="cryptography-engineer"
+            set_role crypto
             ;;
         --security)
             if [ -n "$ROLE" ]; then
                 print_error "Multiple roles specified. Choose only one role."
                 exit 1
             fi
-            ROLE="security"
-            ROLE_FLAG="securityengineertrue"
-            ROLE_NAME="Security Engineer (Cryptography Focus)"
-            OUTPUT_SUFFIX="security-engineer"
+            set_role security
             ;;
         --software)
             if [ -n "$ROLE" ]; then
                 print_error "Multiple roles specified. Choose only one role."
                 exit 1
             fi
-            ROLE="software"
-            ROLE_FLAG="softwareengineertrue"
-            ROLE_NAME="Software Engineer (Security Focus)"
-            OUTPUT_SUFFIX="software-engineer"
+            set_role software
             ;;
         --applied)
             if [ -n "$ROLE" ]; then
                 print_error "Multiple roles specified. Choose only one role."
                 exit 1
             fi
-            ROLE="applied"
-            ROLE_FLAG="appliedcryptotrue"
-            ROLE_NAME="Applied Cryptographer"
-            OUTPUT_SUFFIX="applied-cryptographer"
+            set_role applied
             ;;
         --thesis)
             FLAG_THESIS=true
             ;;
         --soft-skills)
             INCLUDE_SOFT_SKILLS=true
+            CLI_SET+="softSkills "
             ;;
         --conferences)
             INCLUDE_CONFERENCES=true
+            CLI_SET+="conferences "
             ;;
         --no-pixel-lab)
             FLAG_NO_PIXEL_LAB=true
             ;;
         --no-sec-portfolio)
             INCLUDE_SEC_PORTFOLIO=false
+            CLI_SET+="secPortfolio "
             ;;
         --lang)
             shift
@@ -406,6 +535,18 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             DOC_LANG="$1"
+            CLI_SET+="lang "
+            ;;
+        --config)
+            shift
+            if [ -z "$1" ]; then
+                print_error "--config requires a path to a JSON file"
+                exit 1
+            fi
+            CONFIG_FILE="$1"
+            ;;
+        --no-config)
+            NO_CONFIG=true
             ;;
         --preview)
             PREVIEW_MODE=true
@@ -437,6 +578,15 @@ print_header
 if [ "$CLEAN_ONLY" = true ]; then
     clean_auxiliary_files
     exit 0
+fi
+
+# Read the config file, if any, under the CLI flags
+if [ -z "$CONFIG_FILE" ] && [ "$NO_CONFIG" != true ] && [ -f "$LOCAL_CONFIG" ]; then
+    CONFIG_FILE="$LOCAL_CONFIG"
+fi
+if [ -n "$CONFIG_FILE" ]; then
+    print_info "Using config: ${CONFIG_FILE}"
+    load_config "$CONFIG_FILE"
 fi
 
 # Validate role selection

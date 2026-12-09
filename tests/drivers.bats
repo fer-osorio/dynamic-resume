@@ -206,3 +206,89 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"content/es-cover.tex holds 2 placeholder"* ]]
 }
+
+# --- Résumé config file (design 17 §D1) ---
+
+@test "resume config sets role, language, projects, sections and output" {
+    cat > "$SANDBOX/cfg.json" <<'JSON'
+{ "role": "crypto", "lang": "es", "projects": ["aes", "thesis"],
+  "sections": { "secPortfolio": false, "softSkills": true }, "output": "mine.pdf" }
+JSON
+    run run_driver compile-resume.sh --config cfg.json
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Using config: cfg.json"* ]]
+    [ -f "$SANDBOX/mine.pdf" ]
+    grep -qx '\\cryptoengineertrue' "$STUB_CAPTURE"
+    grep -qx '\\includesecportfoliofalse' "$STUB_CAPTURE"
+    grep -qx '\\includesoftskillstrue' "$STUB_CAPTURE"
+    grep -qF 'content/es.tex' "$STUB_CAPTURE"
+    run grep -A3 '^\\def\\selectedprojects{%$' "$STUB_CAPTURE"
+    [ "${lines[1]}" = '\projectAes' ] && [ "${lines[2]}" = '\projectThesis' ] && [ "${lines[3]}" = '}' ]
+}
+
+@test "resume CLI flags override the config; unset ones keep it" {
+    cat > "$SANDBOX/cfg.json" <<'JSON'
+{ "role": "crypto", "lang": "es", "projects": ["ntru"], "sections": { "secPortfolio": false } }
+JSON
+    run preview_resume --config cfg.json --applied --lang en --thesis
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Role:             Applied Cryptographer"* ]]
+    [[ "$output" == *"Language:         en"* ]]
+    [[ "$output" == *"Sec Portfolio:  ✗ EXCLUDED"* ]]
+    [[ "$output" == *"  1. ntru"$'\n'"  2. thesis"* ]]
+}
+
+@test "config.local.json is read automatically, with a notice; --no-config skips it" {
+    cp "$SANDBOX/config.local.example.json" "$SANDBOX/config.local.json"
+    run run_driver compile-resume.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Using config: config.local.json"* ]]
+    [ -f "$SANDBOX/resume-software-engineer-custom.pdf" ]
+
+    run preview_resume --crypto --no-config
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Using config"* ]]
+    [[ "$output" == *"Expected Output:  resume-cryptography-engineer.pdf"* ]]
+
+    rm "$SANDBOX/config.local.json"
+    run run_driver compile-resume.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"USAGE:"* ]]
+}
+
+@test "invalid resume configs are rejected before pdflatex runs" {
+    local -a cases=(
+        '{"role": "crypto", "colour": 1}|unknown key'
+        '{"role": "manager"}|role must be one of'
+        '{"role": "crypto", "projects": ["nope"]}|Unknown project ID'
+        '{"role": "crypto", "projects": ["aes", "aes"]}|Project listed twice'
+        '{"role": "crypto", "projects": ["claude-sandbox"]}|no wording for the crypto role'
+        '{"role": "crypto", "output": "../x.pdf"}|output must be a file name'
+        '{"role": "crypto", "sections": {"softSkills": "yes"}}|must be true or false'
+        '{"role": "crypto",|invalid JSON'
+        '[]|top level must be an object'
+    )
+    local c json want failed=()
+    for c in "${cases[@]}"; do
+        json=${c%|*}; want=${c##*|}
+        printf '%s\n' "$json" > "$SANDBOX/bad.json"
+        rm -f "$STUB_LOG"
+        run run_driver compile-resume.sh --config bad.json
+        [ "$status" -eq 1 ] && [[ "$output" == *"$want"* ]] && [ ! -e "$STUB_LOG" ] \
+            || failed+=("$json -> status $status, want '$want': ${output: -200}")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+@test "an empty project list leaves \\selectedprojects empty" {
+    echo '{"role": "security", "projects": []}' > "$SANDBOX/cfg.json"
+    run run_driver compile-resume.sh --config cfg.json
+    [ "$status" -eq 0 ]
+    run grep -A1 '^\\def\\selectedprojects{%$' "$STUB_CAPTURE"
+    [ "${lines[1]}" = '}' ]
+}
+
+@test "config.local.json is gitignored and the example is tracked" {
+    git -C "$DR_REPO" check-ignore -q config.local.json
+    [ -n "$(git -C "$DR_REPO" ls-files config.local.example.json)" ]
+}

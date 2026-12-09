@@ -1,0 +1,3 @@
+# Personal résumé settings (docs/designs/17-resume-config-and-length.md §D1);
+# config.local.example.json is the committed template.
+config.local.json

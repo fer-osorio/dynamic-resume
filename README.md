@@ -18,6 +18,7 @@ A LaTeX-based system for generating role-specific resumes and cover letters from
   - [Quick Start](#quick-start)
   - [Optional Sections](#optional-sections)
   - [Usage Examples](#usage-examples)
+  - [Config File](#config-file)
   - [Customizing Content](#customizing-content)
 - [Cover Letter System](#cover-letter-system)
   - [Quick Start](#quick-start-1)
@@ -127,6 +128,32 @@ resume-<role>[-<added-id>...][-soft][-conf][-no-<removed-id>...][-no-sec-portfol
 ```
 
 Added and removed IDs are relative to the role's default projects, so `--thesis` gives `-thesis` and `--no-pixel-lab` gives `-no-pixel-lab`.
+
+### Config File
+
+A JSON file can hold everything the flags set, plus the order of the projects:
+
+```json
+{
+  "role": "software",
+  "lang": "en",
+  "projects": ["claude-sandbox", "ops-automation", "aes"],
+  "sections": { "secPortfolio": false, "softSkills": false, "conferences": false },
+  "output": "resume-software-engineer-custom.pdf"
+}
+```
+
+- Every key is optional; an unknown key is an error.
+- `projects` lists IDs in print order: `claude-sandbox`, `ops-automation` (security and software only), `ntru`, `aes`, `pixel-lab`, `thesis`. Without it, the role's defaults apply. An empty list omits the section.
+- `output` is a bare file name ending in `.pdf`. Without it, the name follows the convention above.
+
+`./compile-resume.sh --config <file>` reads a config. Without `--config`, the driver reads `config.local.json` from the repository root when it exists, and says so (`Using config: config.local.json`); with that file present, running the driver with no arguments builds from it. `--no-config` skips it. Flags override the config, and the config overrides the role's defaults.
+
+`config.local.json` is gitignored. Start from the committed template:
+
+```bash
+cp config.local.example.json config.local.json
+```
 
 ### Customizing Content
 
