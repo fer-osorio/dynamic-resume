@@ -142,7 +142,16 @@ suffix, so variants never overwrite each other.
 
 ## Project selection
 
-`select_projects` in `compile-cover-letter.sh` fills at most three slots.
+**Résumé.** `compile-resume.sh` builds an ordered list of project IDs: the
+role's `default_projects`, replaced by the config's `projects` if given,
+then edited by `--thesis` (append) and `--no-pixel-lab` (remove).
+`validate_projects` rejects unknown and duplicate IDs, and IDs whose
+`project_roles` exclude the current role. The list becomes
+`\selectedprojects`, a `\def` calling one `\project*` macro per ID; an
+empty list omits the section. Design:
+[docs/designs/17-resume-config-and-length.md §D2](docs/designs/17-resume-config-and-length.md#d2-projects-as-an-ordered-list-of-ids).
+
+**Cover letter.** `select_projects` in `compile-cover-letter.sh` fills at most three slots.
 Explicit requests go first, and a request that can't be honoured is an
 error, never a silent skip (decision record:
 [docs/designs/8-known-issues-fixes.md §D1](docs/designs/8-known-issues-fixes.md#d1-project-selection-explicit-picks-first-ki-2-ki-3)).
@@ -233,6 +242,11 @@ not attackers. Still:
   and the generator receives them through environment variables. Nothing
   is interpolated into Python source, so a quote in a path can't break the
   code or inject into it. Keep it that way.
+- The résumé config is read by `CONFIG_PARSER` in `compile-resume.sh`,
+  which validates every value against an allowlist or a restricted
+  character set before printing `key=value` lines for the shell. `output`
+  must be a bare file name ending in `.pdf`, so a config can't make the
+  driver write outside the working directory.
 
 ### Filesystem side effects
 
@@ -264,6 +278,29 @@ them is warned too. This is a reminder, not a gate: the PDF is still
 produced. Placeholders can't go in `project-definitions.json`, because
 `esc()` prints the backslash literally. Design:
 [docs/designs/13-operations-experience-and-projects.md §D4](docs/designs/13-operations-experience-and-projects.md#d4-placeholders-that-are-visible-and-reported).
+
+### Résumé config file
+
+`compile-resume.sh` reads `--config FILE`, or `config.local.json` when it
+exists and `--no-config` isn't given, and always says which file it read.
+Values apply in three layers: CLI flags, then the config, then the role's
+defaults (`CLI_SET` records what the CLI set). `config.local.json` is
+gitignored, and the test sandbox copies only tracked files, so a local
+config never reaches a test run. Design:
+[docs/designs/17-resume-config-and-length.md §D1](docs/designs/17-resume-config-and-length.md#d1-a-json-config-for-the-résumé).
+
+### Page budget
+
+After a successful build, `check_length` in `compile-resume.sh` reads the
+page count from the pdflatex log (lines joined first, because TeX wraps
+them) and the page of `\label{dr:end-experience}` from the `.aux`. The
+label sits inside the last experience item, so a page break right after
+the list can't move it. The driver warns when the PDF exceeds
+`MAX_PAGES` (2), when the experience ends after `EXPERIENCE_LAST_PAGE`
+(1), or when either value can't be found. It never fails the build. The
+render tier fails instead, for every role's default build in both
+languages and for `config.local.example.json`. Design:
+[docs/designs/17-resume-config-and-length.md §D3](docs/designs/17-resume-config-and-length.md#d3-page-length-checks).
 
 ### Error handling
 
