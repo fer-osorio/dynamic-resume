@@ -25,7 +25,9 @@
 %     \ifcryptoengineer, \ifsecurityengineer, \ifsoftwareengineer, \ifappliedcrypto
 %
 %   Optional section flags:
-%     \ifincludethesis, \ifincludesoftskills, \ifincludesecportfolio, \ifincludeconferences, \ifincludepixellab
+%     \ifincludesoftskills, \ifincludesecportfolio, \ifincludeconferences
+%
+%   Projects: \selectedprojects (a \def), the selected \project* macros in order
 
 % =============================================================================
 % CONDITIONAL DISPLAY HELPERS
@@ -312,52 +314,57 @@
 % =============================================================================
 % CONTENT VARIANTS - Projects Section
 % =============================================================================
-% Projects with role-specific bullet emphasis
+% Projects with role-specific bullet emphasis. One macro per project ID;
+% the driver lists the selected ones, in order, in \selectedprojects and
+% rejects an ID whose roles do not include the current one
+% (docs/designs/17-resume-config-and-length.md §D2). Keep the IDs in sync
+% with the project table in compile-resume.sh.
 % =============================================================================
 
-\newcommand{\projectsection}{%
-	\section{\secKeyProjects}
-
-	% Projects from the current position (security/software only)
-	\showsecurityorsoftware{%
-		\subsection{\subSandbox}
-		\textit{
-			\dateSandbox \\
-			\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/claude-sandbox}{github.com/fer-osorio/claude-sandbox}
-		}
-
-		\begin{itemize}
-			\showsecurity{%
-				\item \projSandboxIsolationSecurity
-				\item \projSandboxAssuranceSecurity
-			}
-
-			\showsoftware{%
-				\item \projSandboxIsolationSoftware
-				\item \projSandboxAssuranceSoftware
-			}
-		\end{itemize}
-
-		\subsection{\subOpsSuite}
-		\textit{
-			\dateOpsSuite \\
-			\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/excel-outlook-pipeline-docs}{github.com/fer-osorio/excel-outlook-pipeline-docs}
-		}
-
-		\begin{itemize}
-			\showsecurity{%
-				\item \projOpsSuitePipelineSecurity
-				\item \projOpsSuiteAssuranceSecurity
-			}
-
-			\showsoftware{%
-				\item \projOpsSuitePipelineSoftware
-				\item \projOpsSuiteAssuranceSoftware
-			}
-		\end{itemize}
+% claude-sandbox: agent sandbox (security and software wording only)
+\newcommand{\projectClaudeSandbox}{%
+	\subsection{\subSandbox}
+	\textit{
+		\dateSandbox \\
+		\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/claude-sandbox}{github.com/fer-osorio/claude-sandbox}
 	}
 
-	% Project 1: NTRU (quantum-resistant cryptography)
+	\begin{itemize}
+		\showsecurity{%
+			\item \projSandboxIsolationSecurity
+			\item \projSandboxAssuranceSecurity
+		}
+
+		\showsoftware{%
+			\item \projSandboxIsolationSoftware
+			\item \projSandboxAssuranceSoftware
+		}
+	\end{itemize}
+}
+
+% ops-automation: operations automation suite (security and software wording only)
+\newcommand{\projectOpsAutomation}{%
+	\subsection{\subOpsSuite}
+	\textit{
+		\dateOpsSuite \\
+		\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/excel-outlook-pipeline-docs}{github.com/fer-osorio/excel-outlook-pipeline-docs}
+	}
+
+	\begin{itemize}
+		\showsecurity{%
+			\item \projOpsSuitePipelineSecurity
+			\item \projOpsSuiteAssuranceSecurity
+		}
+
+		\showsoftware{%
+			\item \projOpsSuitePipelineSoftware
+			\item \projOpsSuiteAssuranceSoftware
+		}
+	\end{itemize}
+}
+
+% ntru: NTRU key exchange (quantum-resistant cryptography)
+\newcommand{\projectNtru}{%
 	\subsection{\subNTRU}
 	\textit{
 		\dateNTRU \\
@@ -416,8 +423,10 @@
 			\item \ntruValidationApplied
 		}
 	\end{itemize}
+}
 
-	% Project 2: File Encryption
+% aes: file encryption library
+\newcommand{\projectAes}{%
 	\subsection{\subAES}
 	\textit{
 		\dateAES \\
@@ -475,9 +484,10 @@
 			\item \aesMetricsApplied
 		}
 	\end{itemize}
+}
 
-	% Project 3: Pixel Lab (conditional)
-	\ifincludepixellab
+% pixel-lab: cryptanalytic image analysis toolkit
+\newcommand{\projectPixelLab}{%
 	\subsection{\subPixelLab}
 	\textit{
 		\datePixelLab \\
@@ -536,10 +546,10 @@
 			\item \pixellabArchitectureApplied
 		}
 	\end{itemize}
-	\fi
+}
 
-	% Thesis - conditional inclusion
-	\ifincludethesis
+% thesis: master's thesis
+\newcommand{\projectThesis}{%
 	\subsection{\subThesis}
 	\textit{
 		\dateThesis \\
@@ -562,6 +572,13 @@
 			\item \thesisBulletApplied
 		}
 	\end{itemize}
+}
+
+% Empty selection: no heading either.
+\newcommand{\projectsection}{%
+	\ifx\selectedprojects\empty\else
+		\section{\secKeyProjects}
+		\selectedprojects
 	\fi
 }
 

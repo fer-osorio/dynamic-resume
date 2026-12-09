@@ -25,10 +25,15 @@ ROLE_NAME=""
 OUTPUT_SUFFIX=""
 
 INCLUDE_SOFT_SKILLS=false # Default OFF (more management-oriented)
-INCLUDE_PIXEL_LAB=true    # Default ON
-INCLUDE_THESIS=false      # Default OFF (more research-oriented)
 INCLUDE_SEC_PORTFOLIO=true    # Default ON
 INCLUDE_CONFERENCES=false # Default OFF (more research-oriented)
+
+# Projects (docs/designs/17-resume-config-and-length.md §D2): an ordered list
+# of IDs, the role's defaults unless set; --thesis and --no-pixel-lab edit it.
+PROJECTS=()
+PROJECTS_SET=false
+FLAG_THESIS=false
+FLAG_NO_PIXEL_LAB=false
 
 DOC_LANG="en"
 SUPPORTED_LANGS=("en" "es")
@@ -75,10 +80,10 @@ show_help() {
     echo -e "  ${CYAN}--applied${NC}             Applied Cryptographer (research focus)"
     echo ""
     echo -e "${BOLD}OPTIONS:${NC}"
-    echo -e "  ${CYAN}--thesis${NC}              Include thesis project section"
+    echo -e "  ${CYAN}--thesis${NC}              Add the thesis project"
     echo -e "  ${CYAN}--soft-skills${NC}         Include professional/soft skills section"
     echo -e "  ${CYAN}--conferences${NC}         Include conference presentations section"
-    echo -e "  ${CYAN}--no-pixel-lab${NC}        Exclude Pixel Lab project (included by default)"
+    echo -e "  ${CYAN}--no-pixel-lab${NC}        Remove the Pixel Lab project"
     echo -e "  ${CYAN}--no-sec-portfolio${NC}    Exclude security portfolio section (included by default)"
     echo -e "  ${CYAN}--lang <code>${NC}         Output language: en (default), es"
     echo -e "  ${CYAN}--preview${NC}             Show configuration without compiling"
@@ -104,7 +109,8 @@ show_help() {
     echo -e "  resume-software-engineer.pdf"
     echo -e "  resume-applied-cryptographer.pdf"
     echo ""
-    echo -e "  (suffixes added for --thesis, --soft-skills, --conferences, --no-pixel-lab, --no-sec-portfolio, --lang <non-en>)"
+    echo -e "  (suffixes added for projects added to (-<id>) or removed from (-no-<id>) the"
+    echo -e "   role's defaults, --soft-skills, --conferences, --no-sec-portfolio, --lang <non-en>)"
     echo ""
 }
 
@@ -143,6 +149,87 @@ validate_role() {
     fi
 }
 
+# Résumé project table. Keep the IDs in sync with the \project* macros in
+# resume.tex (static.bats checks it).
+PROJECT_IDS=(claude-sandbox ops-automation ntru aes pixel-lab thesis)
+
+project_macro() {
+    case $1 in
+        claude-sandbox) echo projectClaudeSandbox ;;
+        ops-automation) echo projectOpsAutomation ;;
+        ntru)           echo projectNtru ;;
+        aes)            echo projectAes ;;
+        pixel-lab)      echo projectPixelLab ;;
+        thesis)         echo projectThesis ;;
+    esac
+}
+
+# Roles the content files have wording for. Any other role would print the
+# project's heading with no bullets.
+project_roles() {
+    case $1 in
+        claude-sandbox|ops-automation) echo "security software" ;;
+        *) echo "crypto security software applied" ;;
+    esac
+}
+
+default_projects() {
+    case $1 in
+        crypto|applied)    echo "ntru aes pixel-lab" ;;
+        security|software) echo "claude-sandbox ops-automation ntru aes pixel-lab" ;;
+    esac
+}
+
+# has_project <id> <list...>
+has_project() {
+    local id=$1 p
+    shift
+    for p in "$@"; do
+        [ "$p" = "$id" ] && return 0
+    done
+    return 1
+}
+
+# Sets PROJECTS: the role's defaults unless already set, then the flag edits.
+resolve_projects() {
+    local p kept=()
+    if [ "$PROJECTS_SET" != true ]; then
+        read -r -a PROJECTS <<< "$(default_projects "$ROLE")"
+    fi
+    if [ "$FLAG_THESIS" = true ] && ! has_project thesis "${PROJECTS[@]}"; then
+        PROJECTS+=(thesis)
+    fi
+    if [ "$FLAG_NO_PIXEL_LAB" = true ]; then
+        for p in "${PROJECTS[@]}"; do
+            [ "$p" = pixel-lab ] || kept+=("$p")
+        done
+        PROJECTS=("${kept[@]}")
+    fi
+}
+
+validate_projects() {
+    local p seen=()
+    for p in "${PROJECTS[@]}"; do
+        if [ -z "$(project_macro "$p")" ]; then
+            print_error "Unknown project ID: '${p}'"
+            echo "  Valid IDs: ${PROJECT_IDS[*]}"
+            exit 1
+        fi
+        if has_project "$p" "${seen[@]}"; then
+            print_error "Project listed twice: '${p}'"
+            exit 1
+        fi
+        seen+=("$p")
+        case " $(project_roles "$p") " in
+            *" $ROLE "*) ;;
+            *)
+                print_error "Project '${p}' has no wording for the ${ROLE} role (roles: $(project_roles "$p"))"
+                exit 1
+                ;;
+        esac
+    done
+}
+
 validate_lang() {
     for l in "${SUPPORTED_LANGS[@]}"; do
         [ "$DOC_LANG" = "$l" ] && return 0
@@ -163,12 +250,13 @@ check_dependencies() {
 }
 
 build_output_filename() {
-    local filename="resume-${OUTPUT_SUFFIX}"
+    local filename="resume-${OUTPUT_SUFFIX}" p defaults
+    read -r -a defaults <<< "$(default_projects "$ROLE")"
 
-    # Add suffixes for optional sections
-    if [ "$INCLUDE_THESIS" = true ]; then
-        filename="${filename}-thesis"
-    fi
+    # Projects added to the role's defaults (order alone adds nothing)
+    for p in "${PROJECTS[@]}"; do
+        has_project "$p" "${defaults[@]}" || filename="${filename}-${p}"
+    done
 
     if [ "$INCLUDE_SOFT_SKILLS" = true ]; then
         filename="${filename}-soft"
@@ -178,10 +266,10 @@ build_output_filename() {
         filename="${filename}-conf"
     fi
 
-    # Opt-out sections get suffixes too, so they never overwrite the default PDF
-    if [ "$INCLUDE_PIXEL_LAB" = false ]; then
-        filename="${filename}-no-pixel-lab"
-    fi
+    # Removals get suffixes too, so they never overwrite the default PDF
+    for p in "${defaults[@]}"; do
+        has_project "$p" "${PROJECTS[@]}" || filename="${filename}-no-${p}"
+    done
 
     if [ "$INCLUDE_SEC_PORTFOLIO" = false ]; then
         filename="${filename}-no-sec-portfolio"
@@ -207,12 +295,6 @@ show_preview() {
     echo ""
     echo -e "${BOLD}Optional Sections:${NC}"
 
-    if [ "$INCLUDE_THESIS" = true ]; then
-        echo -e "  Thesis:         ${GREEN}✓ INCLUDED${NC}"
-    else
-        echo -e "  Thesis:         ${YELLOW}✗ EXCLUDED${NC} (default)"
-    fi
-
     if [ "$INCLUDE_SOFT_SKILLS" = true ]; then
         echo -e "  Soft Skills:    ${GREEN}✓ INCLUDED${NC}"
     else
@@ -225,16 +307,22 @@ show_preview() {
         echo -e "  Conferences:    ${YELLOW}✗ EXCLUDED${NC} (default)"
     fi
 
-    if [ "$INCLUDE_PIXEL_LAB" = true ]; then
-        echo -e "  Pixel Lab:      ${GREEN}✓ INCLUDED${NC} (default)"
-    else
-        echo -e "  Pixel Lab:      ${YELLOW}✗ EXCLUDED${NC}"
-    fi
-
     if [ "$INCLUDE_SEC_PORTFOLIO" = true ]; then
         echo -e "  Sec Portfolio:  ${GREEN}✓ INCLUDED${NC} (default)"
     else
         echo -e "  Sec Portfolio:  ${YELLOW}✗ EXCLUDED${NC}"
+    fi
+
+    echo ""
+    echo -e "${BOLD}Projects:${NC}"
+    if [ ${#PROJECTS[@]} -eq 0 ]; then
+        echo -e "  (none: the section is omitted)"
+    else
+        local i=1 p
+        for p in "${PROJECTS[@]}"; do
+            echo -e "  ${i}. ${p}"
+            i=$((i + 1))
+        done
     fi
 
     echo ""
@@ -297,7 +385,7 @@ while [ $# -gt 0 ]; do
             OUTPUT_SUFFIX="applied-cryptographer"
             ;;
         --thesis)
-            INCLUDE_THESIS=true
+            FLAG_THESIS=true
             ;;
         --soft-skills)
             INCLUDE_SOFT_SKILLS=true
@@ -306,7 +394,7 @@ while [ $# -gt 0 ]; do
             INCLUDE_CONFERENCES=true
             ;;
         --no-pixel-lab)
-            INCLUDE_PIXEL_LAB=false
+            FLAG_NO_PIXEL_LAB=true
             ;;
         --no-sec-portfolio)
             INCLUDE_SEC_PORTFOLIO=false
@@ -354,6 +442,8 @@ fi
 # Validate role selection
 validate_role
 validate_lang
+resolve_projects
+validate_projects
 check_dependencies
 
 # Show preview if requested
@@ -375,14 +465,13 @@ OUTPUT_FILE=$(build_output_filename)
 
 # Display compilation info
 print_info "Compiling: ${BOLD}${ROLE_NAME}${NC}"
-if [ "$INCLUDE_THESIS" = true ] || [ "$INCLUDE_SOFT_SKILLS" = true ] || [ "$INCLUDE_CONFERENCES" = true ] || [ "$INCLUDE_PIXEL_LAB" = true ]; then
+if [ "$INCLUDE_SOFT_SKILLS" = true ] || [ "$INCLUDE_CONFERENCES" = true ]; then
     echo -ne "  Optional sections: "
-    [ "$INCLUDE_THESIS" = true ] && echo -n "thesis "
     [ "$INCLUDE_SOFT_SKILLS" = true ] && echo -n "soft-skills "
     [ "$INCLUDE_CONFERENCES" = true ] && echo -n "conferences "
-    [ "$INCLUDE_PIXEL_LAB" = true ] && echo -n "pixel-lab "
     echo ""
 fi
+echo "  Projects: ${PROJECTS[*]:-(none)}"
 
 # =============================================================================
 # Create temporary LaTeX file with flags
@@ -394,11 +483,9 @@ cat > temp_resume.tex << 'PREAMBLE_END'
 \newif\ifsecurityengineer
 \newif\ifsoftwareengineer
 \newif\ifappliedcrypto
-\newif\ifincludethesis
 \newif\ifincludesoftskills
 \newif\ifincludesecportfolio
 \newif\ifincludeconferences
-\newif\ifincludepixellab
 
 % Set role flags (only one should be true)
 \cryptoengineerfalse
@@ -412,12 +499,6 @@ PREAMBLE_END
 echo "\\${ROLE_FLAG}" >> temp_resume.tex
 
 # Add optional section flags
-if [ "$INCLUDE_THESIS" = true ]; then
-    echo "\\includethesistrue" >> temp_resume.tex
-else
-    echo "\\includethesisfalse" >> temp_resume.tex
-fi
-
 if [ "$INCLUDE_SOFT_SKILLS" = true ]; then
     echo "\\includesoftskillstrue" >> temp_resume.tex
 else
@@ -436,11 +517,14 @@ else
     echo "\\includeconferencesfalse" >> temp_resume.tex
 fi
 
-if [ "$INCLUDE_PIXEL_LAB" = true ]; then
-    echo "\\includepixellabtrue" >> temp_resume.tex
-else
-    echo "\\includepixellabfalse" >> temp_resume.tex
-fi
+# Selected projects, in order (\def, so \projectsection can test it against \empty)
+{
+    echo "\\def\\selectedprojects{%"
+    for p in "${PROJECTS[@]}"; do
+        echo "\\$(project_macro "$p")"
+    done
+    echo "}"
+} >> temp_resume.tex
 
 # Inject language content file
 CONTENT_FILE="content/${DOC_LANG}.tex"

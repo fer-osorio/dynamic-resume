@@ -131,8 +131,9 @@ master (`\showcrypto`, `\showsecurityorsoftware`, `\showengineering`, …).
 |------|--------|:------:|:------------:|
 | `\ifcryptoengineer` `\ifsecurityengineer` `\ifsoftwareengineer` `\ifappliedcrypto` | role CLI flag | ✓ | ✓ |
 | `\ifgeneralapplication` | `--general` | — | ✓ |
-| `\ifincludethesis` `\ifincludesoftskills` `\ifincludeconferences` | opt-in CLI flags | ✓ | — |
-| `\ifincludesecportfolio` `\ifincludepixellab` | opt-out CLI flags | ✓ | — |
+| `\ifincludesoftskills` `\ifincludeconferences` | opt-in CLI flags | ✓ | — |
+| `\ifincludesecportfolio` | opt-out CLI flag | ✓ | — |
+| `\selectedprojects` (a `\def`, not a flag) | the role's default project list, edited by `--thesis` and `--no-pixel-lab` | ✓ | — |
 | `\ifprojectone` `\ifprojecttwo` `\ifprojectthree` | project selection | — | ✓ |
 
 The output filename comes from the same choices (README
@@ -195,7 +196,7 @@ one, update every location listed:
 |------|-----------|
 | Role set | both drivers (`case` arms, `validate_role` message, `show_help`); both masters (`\show*` helpers, header/footer title lines); `roleTitle*` and per-role body macros in every `content/*.tex`; `relevance`/`descriptions` keys in `project-definitions.json`; README tables |
 | Project IDs | `project-definitions.json` (the driver reads its IDs from here); `schema.json` `enum` ×2 (static, kept by hand); README |
-| Résumé projects | Hard-coded in `\projectsection` in `resume.tex` + `sub*`/`date*`/body macros in `content/{en,es}.tex`. **Not** read from `project-definitions.json`. |
+| Résumé projects | One `\project*` macro per ID in `resume.tex` + `sub*`/`date*`/body macros in `content/{en,es}.tex`; the ID table, per-project roles and per-role defaults in `compile-resume.sh` (`static.bats` checks IDs against macros). **Not** read from `project-definitions.json`. |
 | Languages | `SUPPORTED_LANGS` in both drivers; `show_help` in both; the `content/` file set |
 | Contact details, author name | `resume.tex` and `cover-letter.tex` (header, `\hypersetup`), separately |
 

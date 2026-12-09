@@ -123,8 +123,10 @@ Included by default. Demonstrates Python, security testing, and statistical anal
 **Output filename convention:**
 
 ```
-resume-<role>[-thesis][-soft][-conf][-no-pixel-lab][-no-sec-portfolio][-<lang>].pdf
+resume-<role>[-<added-id>...][-soft][-conf][-no-<removed-id>...][-no-sec-portfolio][-<lang>].pdf
 ```
+
+Added and removed IDs are relative to the role's default projects, so `--thesis` gives `-thesis` and `--no-pixel-lab` gives `-no-pixel-lab`.
 
 ### Customizing Content
 
@@ -352,7 +354,7 @@ No. Both systems enforce mutual exclusivity. Choose the single best-matching rol
 No — only for senior roles, management positions, or when collaboration is explicitly emphasized in the job description.
 
 **How do I add a project to the resume?**
-Edit `\projectsection` in `resume.tex` and add its strings to both `content/en.tex` and `content/es.tex`. Resume projects are independent of `projects/project-definitions.json`, which only feeds cover letters.
+Add a `\project<Name>` macro in `resume.tex`, its ID to the project table in `compile-resume.sh` (`PROJECT_IDS`, `project_macro`, `project_roles`, and `default_projects` if it should appear by default), and its strings to both `content/en.tex` and `content/es.tex`. Resume projects are independent of `projects/project-definitions.json`, which only feeds cover letters.
 
 **How do I force a specific project into a cover letter?**
 `--add-project <id>` in any mode, or an `add` list with `hybrid` or `manual`. It is placed right after `ntru`; automatic selection only fills what is left.

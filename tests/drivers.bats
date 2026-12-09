@@ -50,6 +50,27 @@ EOF
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
 }
 
+@test "every resume role's default projects validate and are listed in the preview" {
+    local role failed=()
+    for role in "${ROLES_RESUME[@]}"; do
+        run preview_resume "$role"
+        [ "$status" -eq 0 ] && grep -qE '^  1\. [a-z-]+$' <<<"$output" \
+            || failed+=("$role: status $status: ${output: -300}")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+@test "resume projects are written to \\selectedprojects in order" {
+    use_stub
+    run run_driver compile-resume.sh --applied --thesis --no-pixel-lab
+    [ "$status" -eq 0 ]
+    run grep -A4 '^\\def\\selectedprojects{%$' "$STUB_CAPTURE"
+    [ "${lines[1]}" = '\projectNtru' ]
+    [ "${lines[2]}" = '\projectAes' ]
+    [ "${lines[3]}" = '\projectThesis' ]
+    [ "${lines[4]}" = '}' ]
+}
+
 @test "cover output filename slugifies the company name" {
     write_config "$BATS_TEST_TMPDIR/c.json" '{ "name": "Acme & Co. Labs" }'
     run preview_cover --security --json "$BATS_TEST_TMPDIR/c.json" --lang es
