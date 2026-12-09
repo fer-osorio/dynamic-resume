@@ -121,6 +121,16 @@ clean_auxiliary_files() {
     print_success "Cleanup complete"
 }
 
+# Warns when a content file still holds \placeholder{...} figures. Counts
+# the whole file, so a role that doesn't show them is warned too.
+warn_placeholders() {
+    local label=$1 file=$2 n
+    n=$(grep -o '\\placeholder{' "$file" | wc -l)
+    if [ "$n" -gt 0 ]; then
+        print_warning "${label} holds ${n} placeholder(s) (\\placeholder{...}); check the PDF before sending it."
+    fi
+}
+
 validate_role() {
     if [ -z "$ROLE" ]; then
         print_error "No role specified"
@@ -458,6 +468,7 @@ if pdflatex -interaction=nonstopmode -jobname="${OUTPUT_FILE%.pdf}" temp_resume.
     print_success "Compilation successful!"
     echo ""
     print_success "Output file: ${BOLD}${OUTPUT_FILE}${NC}"
+    warn_placeholders "$CONTENT_FILE" "$CONTENT_FILE"
 
     # Clean up auxiliary files
     clean_auxiliary_files "${OUTPUT_FILE%.pdf}"

@@ -23,6 +23,8 @@
 % =============================================================================
 % Subsection titles
 % =============================================================================
+\newcommand{\subSandbox}{Secure Sandbox for AI Coding Agents [Podman/Docker, Bash, Squid, bats]}
+\newcommand{\subOpsSuite}{Operations Automation Suite [Python, pandas, openpyxl, Outlook COM, pytest]}
 \newcommand{\subNTRU}{Post-Quantum Key Exchange Protocol [C++, NTRU, Lattice-based Cryptography]}
 \newcommand{\subAES}{File Encryption Library [C/C++, NIST Standards]}
 \newcommand{\subPixelLab}{Pixel Lab - Cryptanalytic Image Analysis Toolkit [Python, Statistical Analysis, NumPy]}
@@ -32,6 +34,8 @@
 % =============================================================================
 % Project date lines
 % =============================================================================
+\newcommand{\dateSandbox}{March 2026 -- Present (Actively Maintained)}
+\newcommand{\dateOpsSuite}{May 2026 -- Present (Actively Maintained)}
 \newcommand{\dateNTRU}{March 2023 -- June 2025 (Currently maintaining and upgrading)}
 \newcommand{\dateAES}{January 2024 -- June 2025 (Currently maintaining and upgrading)}
 \newcommand{\datePixelLab}{January 2025 -- Present (Active Development)}
@@ -63,11 +67,11 @@
 }
 
 \newcommand{\summarySecurity}{%
-	Security engineer specializing in cryptographic implementations and post-quantum security with practical experience building production-grade encryption systems. Proven expertise implementing NIST-compliant AES encryption libraries, developing quantum-resistant key exchange protocols (NTRU), and optimizing cryptographic performance. Strong foundation in secure software development, security testing, cryptanalysis, and compliance validation. Develop educational web tools and maintain public portfolio demonstrating cryptographic concepts. Seeking security engineering roles designing resilient infrastructure, implementing cryptographic protocols, and advancing organizational security posture.%
+	Security engineer specializing in cryptographic implementations and post-quantum security with practical experience building production-grade encryption systems. Proven expertise implementing NIST-compliant AES encryption libraries, developing quantum-resistant key exchange protocols (NTRU), and optimizing cryptographic performance. Strong foundation in secure software development, security testing, cryptanalysis, and compliance validation. Develop educational web tools and maintain public portfolio demonstrating cryptographic concepts. Currently Assistant Director of Operations at a retail company, automating operational workflows with human review built in, and building hardened container environments for AI-assisted development. Seeking security engineering roles designing resilient infrastructure, implementing cryptographic protocols, and advancing organizational security posture.%
 }
 
 \newcommand{\summarySoftware}{%
-	Software engineer with security and cryptography specialization, experienced in building high-performance systems with robust cryptographic foundations. Skilled in C/C++ systems programming, software architecture, automated testing frameworks, and performance optimization. Developed production-grade AES encryption library and NTRU post-quantum cryptosystem with comprehensive testing and documentation. Strong focus on clean code, maintainability, and engineering best practices. Seeking software engineering roles building secure, scalable systems where cryptographic knowledge provides competitive advantage.%
+	Software engineer with security and cryptography specialization, experienced in building high-performance systems with robust cryptographic foundations. Skilled in C/C++ systems programming, software architecture, automated testing frameworks, and performance optimization. Developed production-grade AES encryption library and NTRU post-quantum cryptosystem with comprehensive testing and documentation. Strong focus on clean code, maintainability, and engineering best practices. Currently Assistant Director of Operations at a retail company, delivering tested Python automation for recurring operational workflows and containerized development environments. Seeking software engineering roles building secure, scalable systems where cryptographic knowledge provides competitive advantage.%
 }
 
 \newcommand{\summaryApplied}{%
@@ -95,6 +99,8 @@
 
 \newcommand{\skillsCryptoLibsApplied}{\textbf{Cryptographic Libraries \& Tools:} OpenSSL, GMP (GNU Multiple Precision), NIST Cryptographic Algorithm Validation, Statistical Test Suites, LaTeX (Mathematical Documentation), Cryptographic Visualization Tools.}
 
+\newcommand{\skillsPlatformSecurity}{\textbf{Platform \& Operational Security:} Container Hardening (Rootless Podman/Docker, Capability Dropping, User Namespaces), Network Egress Allowlisting (Squid), CI Test Gates (GitHub Actions), Architecture Decision Records \& Docs-as-Code, Python Automation (pandas, openpyxl, pytest).}
+
 \newcommand{\skillsSystemsShared}{\textbf{Systems \& Platforms:} Linux (Primary), Windows, Command Line Interface (CLI).}
 
 \newcommand{\skillsDocCollabSoftware}{\textbf{Documentation \& Collaboration:} Technical Documentation, API Documentation, Code Documentation Best Practices, Cross-functional Team Collaboration, Knowledge Transfer.}
@@ -104,6 +110,17 @@
 \newcommand{\skillsAcademicApplied}{\textbf{Academic Communication:} LaTeX (Professional Typesetting), Academic Publications, Conference Presentations, Technical Seminars (21+ presentations), Educational Content Creation, Research Documentation.}
 
 \newcommand{\skillsLanguagesShared}{\textbf{Languages:} Spanish (Native), English (Full Professional Proficiency), German (Basic).}
+
+% =============================================================================
+% Professional Experience — current position (operations)
+% =============================================================================
+\newcommand{\expOpsTitle}{\textbf{Assistant Director of Operations} $|$ Retail company, Mexico $|$ May 2026 -- Present}
+
+\newcommand{\expOpsAutomationSecurity}{Initiated and delivered automation for three recurring operational workflows handling inventory and employee-contract data, keeping a person in the loop: every email is produced as a draft for review and nothing is sent automatically. \textbf{Replaced \placeholder{N} hours of manual work per week}.}
+
+\newcommand{\expOpsAutomationSoftware}{Initiated and delivered automation for three recurring operational workflows (store transfer reconciliation, replenishment recommendations, contract-renewal notifications), serving \placeholder{N} buyers, supervisors and store managers. \textbf{Replaced \placeholder{N} hours of manual work per week}.}
+
+\newcommand{\expOpsDevEnvShared}{Designed a containerized development environment for the company's managed Windows laptops (WSL2, rootless Podman, separate Python, Rust and SQL Server toolchains), \textbf{reviewed and approved by the corporate security team}.}
 
 % =============================================================================
 % Professional Experience — title line
@@ -155,6 +172,28 @@
 \newcommand{\expSeminarsShared}{Presented research findings on quantum-resistant cryptography at \textbf{21+ technical seminars}, effectively communicating complex security concepts to undergraduate and graduate audiences.}
 
 \newcommand{\expResearchProductShared}{\textbf{Research product: Scientific article on post-quantum cryptography and efficient implementations} (currently under editorial review before publication).}
+
+% =============================================================================
+% Agent sandbox project bullets (security/software only)
+% =============================================================================
+\newcommand{\projSandboxIsolationSecurity}{Built a container sandbox for running AI coding agents with least privilege by default: non-root user-namespace mapping, all Linux capabilities dropped, no-new-privileges, memory limits, and network egress restricted to an allowlist through a Squid proxy on an internal-only network.}
+
+\newcommand{\projSandboxIsolationSoftware}{Built a container sandbox (Podman or Docker) for running AI coding agents, with per-project image profiles (base, cryptography, Rust and their combination) layered on one hardened base image, and ephemeral sessions that leave no state behind.}
+
+\newcommand{\projSandboxAssuranceSecurity}{Documented a threat model and \textbf{14 architecture decision records}, including credential-store key management. \textbf{120+ automated tests run in two CI workflows} that fail when fewer tests run than expected.}
+
+\newcommand{\projSandboxAssuranceSoftware}{\textbf{120+ automated tests in two CI workflows} that fail when fewer tests run than expected, so a filter change cannot silently drop coverage; design decisions recorded in \textbf{14 architecture decision records}.}
+
+% =============================================================================
+% Operations automation suite bullets (security/software only)
+% =============================================================================
+\newcommand{\projOpsSuitePipelineSecurity}{Three Python pipelines turning Excel reports into Outlook drafts and workbooks for human review. Inputs are checked against the configured columns before processing, invalid rows go to a separate error report instead of being dropped, and a run log keeps notifications from being sent twice.}
+
+\newcommand{\projOpsSuitePipelineSoftware}{Three Python pipelines (Excel in, Outlook draft and workbook out) sharing one architecture: layered configuration (defaults, TOML, CLI flags), transformation logic kept separate from I/O, and templated email text. One fetches its input from a remote SSRS report server.}
+
+\newcommand{\projOpsSuiteAssuranceSecurity}{\textbf{600+ automated tests}, including golden-file checks of generated emails and workbooks, run in CI on every push. Wrote postmortems and a cross-repository audit separating the rules that are documented from the ones that are enforced.}
+
+\newcommand{\projOpsSuiteAssuranceSoftware}{\textbf{600+ automated tests}, including golden-file checks of generated emails and workbooks, run in CI on every push. A measured cross-repository analysis sequenced the extraction of a shared library.}
 
 % =============================================================================
 % NTRU project bullets

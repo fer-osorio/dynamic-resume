@@ -252,6 +252,17 @@ ligatures, can be extracted. That matters for applicant-tracking systems.
 Without `lmodern`, a TeX install lacking `cm-super` silently produces
 bitmap fonts. `render.bats` fails on any Type 3 font.
 
+### Placeholders
+
+Content files may hold `\placeholder{…}` for figures not yet supplied.
+Both masters define it to print `[…]` in bold. After a successful build,
+each driver counts `\placeholder{` in its content file and prints a
+warning. The count covers the whole file, so a role that shows none of
+them is warned too. This is a reminder, not a gate: the PDF is still
+produced. Placeholders can't go in `project-definitions.json`, because
+`esc()` prints the backslash literally. Design:
+[docs/designs/13-operations-experience-and-projects.md §D4](docs/designs/13-operations-experience-and-projects.md#d4-placeholders-that-are-visible-and-reported).
+
 ### Error handling
 
 Both drivers check that the tools they run are present before starting.

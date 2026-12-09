@@ -54,7 +54,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["ntru", "aes", "pixel-lab", "thesis", "security-portfolio"]
+            "enum": ["ntru", "aes", "pixel-lab", "thesis", "security-portfolio", "claude-sandbox", "ops-automation"]
           },
           "description": "Projects to add"
         },
@@ -62,7 +62,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["ntru", "aes", "pixel-lab", "thesis", "security-portfolio"]
+            "enum": ["ntru", "aes", "pixel-lab", "thesis", "security-portfolio", "claude-sandbox", "ops-automation"]
           },
           "description": "Projects to remove"
         }

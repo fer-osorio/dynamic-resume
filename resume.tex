@@ -38,6 +38,10 @@
 \newcommand{\showsoftware}[1]{\ifsoftwareengineer#1\fi}
 \newcommand{\showapplied}[1]{\ifappliedcrypto#1\fi}
 
+% A figure still to be supplied: printed in bold brackets, and the driver
+% warns at build time (docs/designs/13-operations-experience-and-projects.md §D4).
+\newcommand{\placeholder}[1]{\textbf{[#1]}}
+
 % Show content for multiple roles (OR logic)
 \newcommand{\showcryptoorsecurity}[1]{\ifcryptoengineer#1\else\ifsecurityengineer#1\fi\fi}
 \newcommand{\showcryptoorapplied}[1]{\ifcryptoengineer#1\else\ifappliedcrypto#1\fi\fi}
@@ -172,6 +176,11 @@
 			\item \skillsCryptoLibsApplied
 		}
 
+		% Platform and operational security (current position)
+		\showsecurityorsoftware{%
+			\item \skillsPlatformSecurity
+		}
+
 		% Systems knowledge
 		\item \skillsSystemsShared
 
@@ -200,6 +209,23 @@
 
 \newcommand{\professionalexperience}{%
 	\section{\secProfessionalExperience}
+
+	% Current position: title line for every role, bullets for security/software
+	\expOpsTitle
+
+	\showsecurityorsoftware{%
+		\begin{itemize}
+			\showsecurity{%
+				\item \expOpsAutomationSecurity
+			}
+
+			\showsoftware{%
+				\item \expOpsAutomationSoftware
+			}
+
+			\item \expOpsDevEnvShared
+		\end{itemize}
+	}
 
 	\expTitle
 
@@ -291,6 +317,45 @@
 
 \newcommand{\projectsection}{%
 	\section{\secKeyProjects}
+
+	% Projects from the current position (security/software only)
+	\showsecurityorsoftware{%
+		\subsection{\subSandbox}
+		\textit{
+			\dateSandbox \\
+			\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/claude-sandbox}{github.com/fer-osorio/claude-sandbox}
+		}
+
+		\begin{itemize}
+			\showsecurity{%
+				\item \projSandboxIsolationSecurity
+				\item \projSandboxAssuranceSecurity
+			}
+
+			\showsoftware{%
+				\item \projSandboxIsolationSoftware
+				\item \projSandboxAssuranceSoftware
+			}
+		\end{itemize}
+
+		\subsection{\subOpsSuite}
+		\textit{
+			\dateOpsSuite \\
+			\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/excel-outlook-pipeline-docs}{github.com/fer-osorio/excel-outlook-pipeline-docs}
+		}
+
+		\begin{itemize}
+			\showsecurity{%
+				\item \projOpsSuitePipelineSecurity
+				\item \projOpsSuiteAssuranceSecurity
+			}
+
+			\showsoftware{%
+				\item \projOpsSuitePipelineSoftware
+				\item \projOpsSuiteAssuranceSoftware
+			}
+		\end{itemize}
+	}
 
 	% Project 1: NTRU (quantum-resistant cryptography)
 	\subsection{\subNTRU}
