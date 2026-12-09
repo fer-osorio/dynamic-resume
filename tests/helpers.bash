@@ -101,6 +101,14 @@ build() {
     return $rc
 }
 
+# budget_warnings <driver-output>: prints the résumé driver's page-budget
+# warnings (design 17 §D3). Status 0 = found, 1 = none, 2 = grep error; fixed
+# strings, because the messages contain "(".
+budget_warnings() {
+    grep -F -e 'pages (budget' -e 'Professional Experience ends on page' \
+        -e 'Could not measure the page budget' <<<"$1"
+}
+
 # role_title <content-file> <Crypto|Security|Software|Applied|General>:
 # the \roleTitle<Role> text, with \& unescaped.
 role_title() {

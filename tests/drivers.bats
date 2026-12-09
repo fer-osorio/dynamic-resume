@@ -321,3 +321,18 @@ JSON
     [[ "$output" != *"Professional Experience ends"* ]]
     [[ "$output" != *"Could not measure"* ]]
 }
+
+# The render tier's page-budget test relies on budget_warnings; prove the
+# detector itself here, where it can run without TeX.
+@test "budget_warnings detects each page-budget warning and nothing else" {
+    local c pages exp out rc
+    for c in "3 1" "2 2" "none 1"; do
+        read -r pages exp <<<"$c"
+        out=$(cd "$SANDBOX" && STUB_PAGES=$pages STUB_EXP_PAGE=$exp PATH="$STUB_PATH" bash compile-resume.sh --software 2>&1 | strip_ansi)
+        budget_warnings "$out" >/dev/null && rc=0 || rc=$?
+        [ "$rc" -eq 0 ] || { echo "pages=$pages exp=$exp: status $rc"; return 1; }
+    done
+    out=$(cd "$SANDBOX" && STUB_PAGES=2 STUB_EXP_PAGE=1 PATH="$STUB_PATH" bash compile-resume.sh --software 2>&1 | strip_ansi)
+    budget_warnings "$out" >/dev/null && rc=0 || rc=$?
+    [ "$rc" -eq 1 ]
+}
