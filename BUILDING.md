@@ -11,7 +11,7 @@ Usage of the two compilers (roles, options, JSON configs) is in
 |------|-------------|---------|-------|
 | `bash` | both scripts | 3.2 (inferred) | Uses arrays, `[[ ]]`, process substitution. Not POSIX `sh`. |
 | `pdflatex` (TeX Live / MacTeX) | both scripts | any current TeX Live | Single pass; no `bibtex`/`latexmk`. |
-| `python3` | cover letter only | 3.6 (f-strings) | Standard library only (`json`, `os`, `sys`); no `pip` packages. |
+| `python3` | cover letter; résumé only with a config file | 3.6 (f-strings) | Standard library only (`json`, `os`, `sys`); no `pip` packages. |
 | `sed`, `tr`, `cut`, `mktemp` | cover letter only | — | Coreutils; present on Linux and macOS. |
 
 No other runtime, package manager, or network access is needed.
@@ -55,8 +55,8 @@ temp file and PDF to the working directory
 ```
 
 Outputs (`resume-*.pdf`, `cover-letter-*.pdf`) land in the repository root
-and are not tracked. There is no `.gitignore`, so keep them out of commits
-by hand.
+and are not tracked. `.gitignore` lists only `config.local.json`, so keep
+them out of commits by hand.
 
 ## Tests
 

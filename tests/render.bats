@@ -37,6 +37,29 @@ assert_pdf_lacks() { ! grep -qF -- "$2" "$1" || { echo "unexpected: '$2'"; retur
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
 }
 
+# Design 17 §D3: every role's default build, and the example config, fit in
+# 2 pages with Professional Experience ending on page 1. Opt-in sections are
+# exempt. "Could not measure" fails too, so a broken check cannot pass.
+@test "default resume builds and the example config fit the page budget" {
+    local lang role out w rc failed=()
+    # check <label> <args...>: builds and records any budget warning; a
+    # grep error (status 2) counts as a failure, not as "no warning".
+    check() {
+        local label=$1
+        shift
+        out=$(build compile-resume.sh "$@") || { failed+=("$label: build failed"); return; }
+        w=$(budget_warnings "$out") && rc=0 || rc=$?
+        [ "$rc" -eq 1 ] || failed+=("$label: ${w:-budget_warnings exited $rc}")
+    }
+    for lang in en es; do
+        for role in "${ROLES_RESUME[@]}"; do
+            check "$role $lang" "$role" --lang "$lang"
+        done
+    done
+    check "example config" --config config.local.example.json
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}" | sed 's/\x1b\[[0-9;]*m//g'; return 1; }
+}
+
 @test "resume with every optional section builds" {
     build compile-resume.sh --applied --thesis --soft-skills --conferences
     [ -s "$BUILT_PDF" ]

@@ -36,7 +36,9 @@ EOF
         "--security|resume-security-engineer.pdf"
         "--crypto --thesis --soft-skills --conferences|resume-cryptography-engineer-thesis-soft-conf.pdf"
         "--applied --no-pixel-lab|resume-applied-cryptographer-no-pixel-lab.pdf"
-        "--software --no-sec-portfolio --lang es|resume-software-engineer-no-sec-portfolio-es.pdf"
+        "--software --sec-portfolio --lang es|resume-software-engineer-sec-portfolio-es.pdf"
+        "--security --no-sec-portfolio|resume-security-engineer-no-sec-portfolio.pdf"
+        "--software --no-sec-portfolio|resume-software-engineer.pdf"
         "--applied --thesis --conferences --no-pixel-lab --no-sec-portfolio --lang es|resume-applied-cryptographer-thesis-conf-no-pixel-lab-no-sec-portfolio-es.pdf"
     )
     local c args want failed=()
@@ -48,6 +50,46 @@ EOF
             || failed+=("$args -> $(expected_output) (want $want, status $status)")
     done
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+@test "every resume role's default projects validate and are listed in the preview" {
+    local role failed=()
+    for role in "${ROLES_RESUME[@]}"; do
+        run preview_resume "$role"
+        [ "$status" -eq 0 ] && grep -qE '^  1\. [a-z-]+$' <<<"$output" \
+            || failed+=("$role: status $status: ${output: -300}")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+# Design 17 §D2 table.
+@test "per-role default projects and security portfolio" {
+    local -a cases=(
+        "--crypto|projectNtru projectAes projectPixelLab|true"
+        "--security|projectClaudeSandbox projectNtru projectAes|true"
+        "--software|projectClaudeSandbox projectOpsAutomation projectAes|false"
+        "--applied|projectNtru projectAes projectPixelLab|true"
+    )
+    local c role want sp got failed=()
+    for c in "${cases[@]}"; do
+        IFS='|' read -r role want sp <<<"$c"
+        run run_driver compile-resume.sh "$role"
+        got=$(sed -n '/^\\def\\selectedprojects{%$/,/^}$/p' "$STUB_CAPTURE" | sed -n 's/^\\\(project[A-Za-z]*\)$/\1/p' | paste -sd' ' -)
+        [ "$got" = "$want" ] && grep -qx "\\\\includesecportfolio$sp" "$STUB_CAPTURE" \
+            || failed+=("$role: projects '$got' (want '$want'), portfolio $(grep -o 'includesecportfolio[a-z]*' "$STUB_CAPTURE")")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+@test "resume projects are written to \\selectedprojects in order" {
+    use_stub
+    run run_driver compile-resume.sh --applied --thesis --no-pixel-lab
+    [ "$status" -eq 0 ]
+    run grep -A4 '^\\def\\selectedprojects{%$' "$STUB_CAPTURE"
+    [ "${lines[1]}" = '\projectNtru' ]
+    [ "${lines[2]}" = '\projectAes' ]
+    [ "${lines[3]}" = '\projectThesis' ]
+    [ "${lines[4]}" = '}' ]
 }
 
 @test "cover output filename slugifies the company name" {
@@ -184,4 +226,134 @@ EOF
     run run_driver compile-cover-letter.sh --software --lang es --json "$FIXTURES/auto.json"
     [ "$status" -eq 0 ]
     [[ "$output" == *"content/es-cover.tex holds 2 placeholder"* ]]
+}
+
+# --- Résumé config file (design 17 §D1) ---
+
+@test "resume config sets role, language, projects, sections and output" {
+    cat > "$SANDBOX/cfg.json" <<'JSON'
+{ "role": "crypto", "lang": "es", "projects": ["aes", "thesis"],
+  "sections": { "secPortfolio": false, "softSkills": true }, "output": "mine.pdf" }
+JSON
+    run run_driver compile-resume.sh --config cfg.json
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Using config: cfg.json"* ]]
+    [ -f "$SANDBOX/mine.pdf" ]
+    grep -qx '\\cryptoengineertrue' "$STUB_CAPTURE"
+    grep -qx '\\includesecportfoliofalse' "$STUB_CAPTURE"
+    grep -qx '\\includesoftskillstrue' "$STUB_CAPTURE"
+    grep -qF 'content/es.tex' "$STUB_CAPTURE"
+    run grep -A3 '^\\def\\selectedprojects{%$' "$STUB_CAPTURE"
+    [ "${lines[1]}" = '\projectAes' ] && [ "${lines[2]}" = '\projectThesis' ] && [ "${lines[3]}" = '}' ]
+}
+
+@test "resume CLI flags override the config; unset ones keep it" {
+    cat > "$SANDBOX/cfg.json" <<'JSON'
+{ "role": "crypto", "lang": "es", "projects": ["ntru"], "sections": { "secPortfolio": false } }
+JSON
+    run preview_resume --config cfg.json --applied --lang en --thesis
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Role:             Applied Cryptographer"* ]]
+    [[ "$output" == *"Language:         en"* ]]
+    [[ "$output" == *"Sec Portfolio:  ✗ EXCLUDED"* ]]
+    [[ "$output" == *"  1. ntru"$'\n'"  2. thesis"* ]]
+}
+
+@test "config.local.json is read automatically, with a notice; --no-config skips it" {
+    cp "$SANDBOX/config.local.example.json" "$SANDBOX/config.local.json"
+    run run_driver compile-resume.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Using config: config.local.json"* ]]
+    [ -f "$SANDBOX/resume-software-engineer-custom.pdf" ]
+
+    run preview_resume --crypto --no-config
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Using config"* ]]
+    [[ "$output" == *"Expected Output:  resume-cryptography-engineer.pdf"* ]]
+
+    rm "$SANDBOX/config.local.json"
+    run run_driver compile-resume.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"USAGE:"* ]]
+}
+
+@test "invalid resume configs are rejected before pdflatex runs" {
+    local -a cases=(
+        '{"role": "crypto", "colour": 1}|unknown key'
+        '{"role": "manager"}|role must be one of'
+        '{"role": "crypto", "projects": ["nope"]}|Unknown project ID'
+        '{"role": "crypto", "projects": ["aes", "aes"]}|Project listed twice'
+        '{"role": "crypto", "projects": ["claude-sandbox"]}|no wording for the crypto role'
+        '{"role": "crypto", "output": "../x.pdf"}|output must be a file name'
+        '{"role": "crypto", "sections": {"softSkills": "yes"}}|must be true or false'
+        '{"role": "crypto",|invalid JSON'
+        '[]|top level must be an object'
+    )
+    local c json want failed=()
+    for c in "${cases[@]}"; do
+        json=${c%|*}; want=${c##*|}
+        printf '%s\n' "$json" > "$SANDBOX/bad.json"
+        rm -f "$STUB_LOG"
+        run run_driver compile-resume.sh --config bad.json
+        [ "$status" -eq 1 ] && [[ "$output" == *"$want"* ]] && [ ! -e "$STUB_LOG" ] \
+            || failed+=("$json -> status $status, want '$want': ${output: -200}")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+@test "an empty project list leaves \\selectedprojects empty" {
+    echo '{"role": "security", "projects": []}' > "$SANDBOX/cfg.json"
+    run run_driver compile-resume.sh --config cfg.json
+    [ "$status" -eq 0 ]
+    run grep -A1 '^\\def\\selectedprojects{%$' "$STUB_CAPTURE"
+    [ "${lines[1]}" = '}' ]
+}
+
+@test "config.local.json is gitignored and the example is tracked" {
+    git -C "$DR_REPO" check-ignore -q config.local.json
+    [ -n "$(git -C "$DR_REPO" ls-files config.local.example.json)" ]
+}
+
+# --- Page budget (design 17 §D3) ---
+
+@test "resume driver warns when the PDF overflows its page budget" {
+    local -a cases=(
+        "3 1|The PDF runs to 3 pages"
+        "2 2|Professional Experience ends on page 2"
+        "none 1|Could not measure the page budget"
+        "2 none|Could not measure the page budget"
+    )
+    local c pages exp want failed=()
+    for c in "${cases[@]}"; do
+        read -r pages exp <<<"${c%|*}"; want=${c#*|}
+        run env STUB_PAGES="$pages" STUB_EXP_PAGE="$exp" bash -c \
+            "cd '$SANDBOX' && echo n | PATH='$STUB_PATH' bash compile-resume.sh --software 2>&1"
+        [ "$status" -eq 0 ] && [[ "$output" == *"$want"* ]] \
+            || failed+=("pages=$pages exp=$exp: want '$want': ${output: -300}")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+@test "resume driver is silent when the PDF fits its page budget" {
+    run env STUB_PAGES=2 STUB_EXP_PAGE=1 bash -c \
+        "cd '$SANDBOX' && echo n | PATH='$STUB_PATH' bash compile-resume.sh --software 2>&1"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"pages (budget"* ]]
+    [[ "$output" != *"Professional Experience ends"* ]]
+    [[ "$output" != *"Could not measure"* ]]
+}
+
+# The render tier's page-budget test relies on budget_warnings; prove the
+# detector itself here, where it can run without TeX.
+@test "budget_warnings detects each page-budget warning and nothing else" {
+    local c pages exp out rc
+    for c in "3 1" "2 2" "none 1"; do
+        read -r pages exp <<<"$c"
+        out=$(cd "$SANDBOX" && STUB_PAGES=$pages STUB_EXP_PAGE=$exp PATH="$STUB_PATH" bash compile-resume.sh --software 2>&1 | strip_ansi)
+        budget_warnings "$out" >/dev/null && rc=0 || rc=$?
+        [ "$rc" -eq 0 ] || { echo "pages=$pages exp=$exp: status $rc"; return 1; }
+    done
+    out=$(cd "$SANDBOX" && STUB_PAGES=2 STUB_EXP_PAGE=1 PATH="$STUB_PATH" bash compile-resume.sh --software 2>&1 | strip_ansi)
+    budget_warnings "$out" >/dev/null && rc=0 || rc=$?
+    [ "$rc" -eq 1 ]
 }

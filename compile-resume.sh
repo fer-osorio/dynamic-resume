@@ -25,16 +25,33 @@ ROLE_NAME=""
 OUTPUT_SUFFIX=""
 
 INCLUDE_SOFT_SKILLS=false # Default OFF (more management-oriented)
-INCLUDE_PIXEL_LAB=true    # Default ON
-INCLUDE_THESIS=false      # Default OFF (more research-oriented)
-INCLUDE_SEC_PORTFOLIO=true    # Default ON
+INCLUDE_SEC_PORTFOLIO=""      # Empty: the role's default (default_sec_portfolio)
 INCLUDE_CONFERENCES=false # Default OFF (more research-oriented)
+
+# Projects (docs/designs/17-resume-config-and-length.md §D2): an ordered list
+# of IDs, the role's defaults unless set; --thesis and --no-pixel-lab edit it.
+PROJECTS=()
+PROJECTS_SET=false
+FLAG_THESIS=false
+FLAG_NO_PIXEL_LAB=false
 
 DOC_LANG="en"
 SUPPORTED_LANGS=("en" "es")
 
 PREVIEW_MODE=false
 CLEAN_ONLY=false
+
+# Page budget (docs/designs/17-resume-config-and-length.md §D3)
+MAX_PAGES=2
+EXPERIENCE_LAST_PAGE=1
+
+# Config file (docs/designs/17-resume-config-and-length.md §D1). CLI flags win
+# over it; it wins over the role's defaults. CLI_SET lists what the CLI set.
+LOCAL_CONFIG="config.local.json"
+CONFIG_FILE=""
+NO_CONFIG=false
+CLI_SET=" "
+OUTPUT_OVERRIDE=""
 
 # =============================================================================
 # Helper Functions
@@ -71,16 +88,20 @@ show_help() {
     echo -e "${BOLD}ROLES (choose exactly one):${NC}"
     echo -e "  ${CYAN}--crypto${NC}              Cryptography Engineer (most specialized)"
     echo -e "  ${CYAN}--security${NC}            Security Engineer (Cryptography Focus)"
-    echo -e "  ${CYAN}--software${NC}            Software Engineer (Security Focus)"
+    echo -e "  ${CYAN}--software${NC}            Software Engineer (Secure Development)"
     echo -e "  ${CYAN}--applied${NC}             Applied Cryptographer (research focus)"
     echo ""
     echo -e "${BOLD}OPTIONS:${NC}"
-    echo -e "  ${CYAN}--thesis${NC}              Include thesis project section"
+    echo -e "  ${CYAN}--thesis${NC}              Add the thesis project"
     echo -e "  ${CYAN}--soft-skills${NC}         Include professional/soft skills section"
     echo -e "  ${CYAN}--conferences${NC}         Include conference presentations section"
-    echo -e "  ${CYAN}--no-pixel-lab${NC}        Exclude Pixel Lab project (included by default)"
-    echo -e "  ${CYAN}--no-sec-portfolio${NC}    Exclude security portfolio section (included by default)"
+    echo -e "  ${CYAN}--no-pixel-lab${NC}        Remove the Pixel Lab project"
+    echo -e "  ${CYAN}--sec-portfolio${NC}       Include the security portfolio section (default: all roles but --software)"
+    echo -e "  ${CYAN}--no-sec-portfolio${NC}    Exclude the security portfolio section"
     echo -e "  ${CYAN}--lang <code>${NC}         Output language: en (default), es"
+    echo -e "  ${CYAN}--config <file>${NC}       Read role, language, projects and sections from a JSON file"
+    echo -e "                        (default: ${LOCAL_CONFIG} when it exists; flags override it)"
+    echo -e "  ${CYAN}--no-config${NC}           Do not read ${LOCAL_CONFIG}"
     echo -e "  ${CYAN}--preview${NC}             Show configuration without compiling"
     echo -e "  ${CYAN}--clean${NC}               Clean auxiliary files and exit"
     echo -e "  ${CYAN}--help${NC}                Show this help message"
@@ -89,7 +110,7 @@ show_help() {
     echo -e "  ${GREEN}# Cryptography Engineer with thesis${NC}"
     echo -e "  ./compile-resume.sh --crypto --thesis"
     echo ""
-    echo -e "  ${GREEN}# Software Engineer with Python project (auto-included)${NC}"
+    echo -e "  ${GREEN}# Software Engineer with its default projects (sandbox, ops automation, AES)${NC}"
     echo -e "  ./compile-resume.sh --software"
     echo ""
     echo -e "  ${GREEN}# Security Engineer, preview before compile${NC}"
@@ -104,7 +125,9 @@ show_help() {
     echo -e "  resume-software-engineer.pdf"
     echo -e "  resume-applied-cryptographer.pdf"
     echo ""
-    echo -e "  (suffixes added for --thesis, --soft-skills, --conferences, --no-pixel-lab, --no-sec-portfolio, --lang <non-en>)"
+    echo -e "  (suffixes added for projects added to (-<id>) or removed from (-no-<id>) the"
+    echo -e "   role's defaults, --soft-skills, --conferences, a security portfolio differing from"
+    echo -e "   the role's default (-sec-portfolio / -no-sec-portfolio), --lang <non-en>)"
     echo ""
 }
 
@@ -131,6 +154,149 @@ warn_placeholders() {
     fi
 }
 
+# set_role <crypto|security|software|applied>
+set_role() {
+    ROLE="$1"
+    case $1 in
+        crypto)
+            ROLE_FLAG="cryptoengineertrue"
+            ROLE_NAME="Cryptography Engineer"
+            OUTPUT_SUFFIX="cryptography-engineer"
+            ;;
+        security)
+            ROLE_FLAG="securityengineertrue"
+            ROLE_NAME="Security Engineer (Cryptography Focus)"
+            OUTPUT_SUFFIX="security-engineer"
+            ;;
+        software)
+            ROLE_FLAG="softwareengineertrue"
+            ROLE_NAME="Software Engineer (Secure Development)"
+            OUTPUT_SUFFIX="software-engineer"
+            ;;
+        applied)
+            ROLE_FLAG="appliedcryptotrue"
+            ROLE_NAME="Applied Cryptographer"
+            OUTPUT_SUFFIX="applied-cryptographer"
+            ;;
+    esac
+}
+
+# Checks the config's shape and values, then prints one key=value line per
+# setting. Values are restricted to safe characters, so the shell can read them
+# without quoting. Project IDs are checked against the table afterwards.
+CONFIG_PARSER='
+import json, re, sys
+KEYS = ("role", "lang", "projects", "sections", "output")
+ROLES = ("crypto", "security", "software", "applied")
+SECTIONS = ("secPortfolio", "softSkills", "conferences")
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        c = json.load(f)
+except OSError as e:
+    fail("cannot read it: %s" % e.strerror)
+except ValueError as e:
+    fail("invalid JSON: %s" % e)
+if not isinstance(c, dict):
+    fail("the top level must be an object")
+for k in c:
+    if k not in KEYS:
+        fail("unknown key %r (valid keys: %s)" % (k, ", ".join(KEYS)))
+if "role" in c:
+    if c["role"] not in ROLES:
+        fail("role must be one of: %s" % ", ".join(ROLES))
+    print("role=" + c["role"])
+if "lang" in c:
+    if not isinstance(c["lang"], str) or not re.fullmatch(r"[a-z]{2,3}", c["lang"]):
+        fail("lang must be a language code such as en")
+    print("lang=" + c["lang"])
+if "projects" in c:
+    p = c["projects"]
+    if not isinstance(p, list) or not all(
+            isinstance(i, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]*", i) for i in p):
+        fail("projects must be a list of project IDs")
+    print("projects=" + " ".join(p))
+if "sections" in c:
+    s = c["sections"]
+    if not isinstance(s, dict):
+        fail("sections must be an object")
+    for k, v in s.items():
+        if k not in SECTIONS:
+            fail("unknown section %r (valid: %s)" % (k, ", ".join(SECTIONS)))
+        if not isinstance(v, bool):
+            fail("section %r must be true or false" % k)
+        print("%s=%s" % (k, str(v).lower()))
+if "output" in c:
+    o = c["output"]
+    if not isinstance(o, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*[.]pdf", o):
+        fail("output must be a file name ending in .pdf, with no directory")
+    print("output=" + o)
+'
+
+# load_config <file>: applies the config wherever the CLI did not set a value.
+load_config() {
+    local file=$1 parsed line key val
+    if ! command -v python3 &>/dev/null; then
+        print_error "Missing dependency: python3 (to read ${file})"
+        exit 1
+    fi
+    if ! parsed=$(python3 -I -c "$CONFIG_PARSER" "$file" 2>&1); then
+        print_error "Config ${file}: ${parsed}"
+        exit 1
+    fi
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        key=${line%%=*}
+        val=${line#*=}
+        case "$key" in
+            role)
+                [ -n "$ROLE" ] || set_role "$val"
+                ;;
+            projects)
+                read -r -a PROJECTS <<< "$val"
+                PROJECTS_SET=true
+                ;;
+            output)
+                OUTPUT_OVERRIDE="$val"
+                ;;
+            *)
+                [[ "$CLI_SET" == *" $key "* ]] && continue
+                case "$key" in
+                    lang)         DOC_LANG="$val" ;;
+                    secPortfolio) INCLUDE_SEC_PORTFOLIO="$val" ;;
+                    softSkills)   INCLUDE_SOFT_SKILLS="$val" ;;
+                    conferences)  INCLUDE_CONFERENCES="$val" ;;
+                esac
+                ;;
+        esac
+    done <<< "$parsed"
+}
+
+# check_length <job>: warns when the PDF exceeds MAX_PAGES or Professional
+# Experience ends after EXPERIENCE_LAST_PAGE. Reads the page count from the log
+# (joined, since TeX wraps long lines) and the page of \label{dr:end-experience}
+# from the .aux. Warns, too, when either cannot be found.
+check_length() {
+    local job=$1 pages exp_page
+    pages=$(tr -d '\n' < "$job.log" 2>/dev/null \
+        | grep -o 'Output written on [^(]*([0-9]* page' | grep -o '[0-9]* page$' | grep -o '^[0-9]*')
+    exp_page=$(sed -n 's/^\\newlabel{dr:end-experience}{{[^}]*}{\([0-9][0-9]*\)}.*/\1/p' "$job.aux" 2>/dev/null)
+    if [ -z "$pages" ] || [ -z "$exp_page" ]; then
+        print_warning "Could not measure the page budget (page count: ${pages:-not found}; end of experience: ${exp_page:-not found}); check the PDF."
+        return
+    fi
+    if [ "$pages" -gt "$MAX_PAGES" ]; then
+        print_warning "The PDF runs to ${pages} pages (budget: ${MAX_PAGES})."
+    fi
+    if [ "$exp_page" -gt "$EXPERIENCE_LAST_PAGE" ]; then
+        print_warning "Professional Experience ends on page ${exp_page} (budget: page ${EXPERIENCE_LAST_PAGE})."
+    fi
+}
+
 validate_role() {
     if [ -z "$ROLE" ]; then
         print_error "No role specified"
@@ -141,6 +307,99 @@ validate_role() {
         echo "Run './compile-resume.sh --help' for usage information"
         exit 1
     fi
+}
+
+# Résumé project table. Keep the IDs in sync with the \project* macros in
+# resume.tex (static.bats checks it).
+PROJECT_IDS=(claude-sandbox ops-automation ntru aes pixel-lab thesis)
+
+project_macro() {
+    case $1 in
+        claude-sandbox) echo projectClaudeSandbox ;;
+        ops-automation) echo projectOpsAutomation ;;
+        ntru)           echo projectNtru ;;
+        aes)            echo projectAes ;;
+        pixel-lab)      echo projectPixelLab ;;
+        thesis)         echo projectThesis ;;
+    esac
+}
+
+# Roles the content files have wording for. Any other role would print the
+# project's heading with no bullets.
+project_roles() {
+    case $1 in
+        claude-sandbox|ops-automation) echo "security software" ;;
+        *) echo "crypto security software applied" ;;
+    esac
+}
+
+default_projects() {
+    case $1 in
+        crypto|applied) echo "ntru aes pixel-lab" ;;
+        security)       echo "claude-sandbox ntru aes" ;;
+        software)       echo "claude-sandbox ops-automation aes" ;;
+    esac
+}
+
+default_sec_portfolio() {
+    case $1 in
+        software) echo false ;;
+        *)        echo true ;;
+    esac
+}
+
+# has_project <id> <list...>
+has_project() {
+    local id=$1 p
+    shift
+    for p in "$@"; do
+        [ "$p" = "$id" ] && return 0
+    done
+    return 1
+}
+
+# Fills in the role's defaults for whatever the CLI and config left unset:
+# the security portfolio and PROJECTS (then applies the project flag edits).
+resolve_defaults() {
+    local p kept=()
+    if [ -z "$INCLUDE_SEC_PORTFOLIO" ]; then
+        INCLUDE_SEC_PORTFOLIO=$(default_sec_portfolio "$ROLE")
+    fi
+    if [ "$PROJECTS_SET" != true ]; then
+        read -r -a PROJECTS <<< "$(default_projects "$ROLE")"
+    fi
+    if [ "$FLAG_THESIS" = true ] && ! has_project thesis "${PROJECTS[@]}"; then
+        PROJECTS+=(thesis)
+    fi
+    if [ "$FLAG_NO_PIXEL_LAB" = true ]; then
+        for p in "${PROJECTS[@]}"; do
+            [ "$p" = pixel-lab ] || kept+=("$p")
+        done
+        PROJECTS=("${kept[@]}")
+    fi
+}
+
+validate_projects() {
+    local p seen=()
+    for p in "${PROJECTS[@]}"; do
+        if [ -z "$(project_macro "$p")" ]; then
+            print_error "Unknown project ID: '${p}'"
+            echo "  Valid IDs: ${PROJECT_IDS[*]}"
+            exit 1
+        fi
+        if has_project "$p" "${seen[@]}"; then
+            print_error "Project listed twice: '${p}'"
+            exit 1
+        fi
+        seen+=("$p")
+        case " $(project_roles "$p") " in
+            *" $ROLE "*) ;;
+            *)
+                print_error "Project '${p}' has no wording for the ${ROLE} role (roles: $(project_roles "$p"))"
+                exit 1
+                ;;
+        esac
+    done
 }
 
 validate_lang() {
@@ -163,12 +422,17 @@ check_dependencies() {
 }
 
 build_output_filename() {
-    local filename="resume-${OUTPUT_SUFFIX}"
-
-    # Add suffixes for optional sections
-    if [ "$INCLUDE_THESIS" = true ]; then
-        filename="${filename}-thesis"
+    if [ -n "$OUTPUT_OVERRIDE" ]; then
+        echo "$OUTPUT_OVERRIDE"
+        return
     fi
+    local filename="resume-${OUTPUT_SUFFIX}" p defaults
+    read -r -a defaults <<< "$(default_projects "$ROLE")"
+
+    # Projects added to the role's defaults (order alone adds nothing)
+    for p in "${PROJECTS[@]}"; do
+        has_project "$p" "${defaults[@]}" || filename="${filename}-${p}"
+    done
 
     if [ "$INCLUDE_SOFT_SKILLS" = true ]; then
         filename="${filename}-soft"
@@ -178,13 +442,17 @@ build_output_filename() {
         filename="${filename}-conf"
     fi
 
-    # Opt-out sections get suffixes too, so they never overwrite the default PDF
-    if [ "$INCLUDE_PIXEL_LAB" = false ]; then
-        filename="${filename}-no-pixel-lab"
-    fi
+    # Removals get suffixes too, so they never overwrite the default PDF
+    for p in "${defaults[@]}"; do
+        has_project "$p" "${PROJECTS[@]}" || filename="${filename}-no-${p}"
+    done
 
-    if [ "$INCLUDE_SEC_PORTFOLIO" = false ]; then
-        filename="${filename}-no-sec-portfolio"
+    if [ "$INCLUDE_SEC_PORTFOLIO" != "$(default_sec_portfolio "$ROLE")" ]; then
+        if [ "$INCLUDE_SEC_PORTFOLIO" = true ]; then
+            filename="${filename}-sec-portfolio"
+        else
+            filename="${filename}-no-sec-portfolio"
+        fi
     fi
 
     if [ "$DOC_LANG" != "en" ]; then
@@ -207,12 +475,6 @@ show_preview() {
     echo ""
     echo -e "${BOLD}Optional Sections:${NC}"
 
-    if [ "$INCLUDE_THESIS" = true ]; then
-        echo -e "  Thesis:         ${GREEN}✓ INCLUDED${NC}"
-    else
-        echo -e "  Thesis:         ${YELLOW}✗ EXCLUDED${NC} (default)"
-    fi
-
     if [ "$INCLUDE_SOFT_SKILLS" = true ]; then
         echo -e "  Soft Skills:    ${GREEN}✓ INCLUDED${NC}"
     else
@@ -225,16 +487,24 @@ show_preview() {
         echo -e "  Conferences:    ${YELLOW}✗ EXCLUDED${NC} (default)"
     fi
 
-    if [ "$INCLUDE_PIXEL_LAB" = true ]; then
-        echo -e "  Pixel Lab:      ${GREEN}✓ INCLUDED${NC} (default)"
+    local sp_note=""
+    [ "$INCLUDE_SEC_PORTFOLIO" = "$(default_sec_portfolio "$ROLE")" ] && sp_note=" (role default)"
+    if [ "$INCLUDE_SEC_PORTFOLIO" = true ]; then
+        echo -e "  Sec Portfolio:  ${GREEN}✓ INCLUDED${NC}${sp_note}"
     else
-        echo -e "  Pixel Lab:      ${YELLOW}✗ EXCLUDED${NC}"
+        echo -e "  Sec Portfolio:  ${YELLOW}✗ EXCLUDED${NC}${sp_note}"
     fi
 
-    if [ "$INCLUDE_SEC_PORTFOLIO" = true ]; then
-        echo -e "  Sec Portfolio:  ${GREEN}✓ INCLUDED${NC} (default)"
+    echo ""
+    echo -e "${BOLD}Projects:${NC}"
+    if [ ${#PROJECTS[@]} -eq 0 ]; then
+        echo -e "  (none: the section is omitted)"
     else
-        echo -e "  Sec Portfolio:  ${YELLOW}✗ EXCLUDED${NC}"
+        local i=1 p
+        for p in "${PROJECTS[@]}"; do
+            echo -e "  ${i}. ${p}"
+            i=$((i + 1))
+        done
     fi
 
     echo ""
@@ -248,7 +518,8 @@ show_preview() {
 # Argument Parsing
 # =============================================================================
 
-if [ $# -eq 0 ]; then
+# With no arguments: build from config.local.json if there is one, else help.
+if [ $# -eq 0 ] && [ ! -f "$LOCAL_CONFIG" ]; then
     show_help
     exit 0
 fi
@@ -261,55 +532,50 @@ while [ $# -gt 0 ]; do
                 print_error "Multiple roles specified. Choose only one role."
                 exit 1
             fi
-            ROLE="crypto"
-            ROLE_FLAG="cryptoengineertrue"
-            ROLE_NAME="Cryptography Engineer"
-            OUTPUT_SUFFIX="cryptography-engineer"
+            set_role crypto
             ;;
         --security)
             if [ -n "$ROLE" ]; then
                 print_error "Multiple roles specified. Choose only one role."
                 exit 1
             fi
-            ROLE="security"
-            ROLE_FLAG="securityengineertrue"
-            ROLE_NAME="Security Engineer (Cryptography Focus)"
-            OUTPUT_SUFFIX="security-engineer"
+            set_role security
             ;;
         --software)
             if [ -n "$ROLE" ]; then
                 print_error "Multiple roles specified. Choose only one role."
                 exit 1
             fi
-            ROLE="software"
-            ROLE_FLAG="softwareengineertrue"
-            ROLE_NAME="Software Engineer (Security Focus)"
-            OUTPUT_SUFFIX="software-engineer"
+            set_role software
             ;;
         --applied)
             if [ -n "$ROLE" ]; then
                 print_error "Multiple roles specified. Choose only one role."
                 exit 1
             fi
-            ROLE="applied"
-            ROLE_FLAG="appliedcryptotrue"
-            ROLE_NAME="Applied Cryptographer"
-            OUTPUT_SUFFIX="applied-cryptographer"
+            set_role applied
             ;;
         --thesis)
-            INCLUDE_THESIS=true
+            FLAG_THESIS=true
             ;;
         --soft-skills)
             INCLUDE_SOFT_SKILLS=true
+            CLI_SET+="softSkills "
             ;;
         --conferences)
             INCLUDE_CONFERENCES=true
+            CLI_SET+="conferences "
             ;;
         --no-pixel-lab)
-            INCLUDE_PIXEL_LAB=false
+            FLAG_NO_PIXEL_LAB=true
+            ;;
+        --sec-portfolio)
+            INCLUDE_SEC_PORTFOLIO=true
+            CLI_SET+="secPortfolio "
             ;;
         --no-sec-portfolio)
             INCLUDE_SEC_PORTFOLIO=false
+            CLI_SET+="secPortfolio "
             ;;
         --lang)
             shift
@@ -318,6 +584,18 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             DOC_LANG="$1"
+            CLI_SET+="lang "
+            ;;
+        --config)
+            shift
+            if [ -z "$1" ]; then
+                print_error "--config requires a path to a JSON file"
+                exit 1
+            fi
+            CONFIG_FILE="$1"
+            ;;
+        --no-config)
+            NO_CONFIG=true
             ;;
         --preview)
             PREVIEW_MODE=true
@@ -351,9 +629,20 @@ if [ "$CLEAN_ONLY" = true ]; then
     exit 0
 fi
 
+# Read the config file, if any, under the CLI flags
+if [ -z "$CONFIG_FILE" ] && [ "$NO_CONFIG" != true ] && [ -f "$LOCAL_CONFIG" ]; then
+    CONFIG_FILE="$LOCAL_CONFIG"
+fi
+if [ -n "$CONFIG_FILE" ]; then
+    print_info "Using config: ${CONFIG_FILE}"
+    load_config "$CONFIG_FILE"
+fi
+
 # Validate role selection
 validate_role
 validate_lang
+resolve_defaults
+validate_projects
 check_dependencies
 
 # Show preview if requested
@@ -375,14 +664,13 @@ OUTPUT_FILE=$(build_output_filename)
 
 # Display compilation info
 print_info "Compiling: ${BOLD}${ROLE_NAME}${NC}"
-if [ "$INCLUDE_THESIS" = true ] || [ "$INCLUDE_SOFT_SKILLS" = true ] || [ "$INCLUDE_CONFERENCES" = true ] || [ "$INCLUDE_PIXEL_LAB" = true ]; then
+if [ "$INCLUDE_SOFT_SKILLS" = true ] || [ "$INCLUDE_CONFERENCES" = true ]; then
     echo -ne "  Optional sections: "
-    [ "$INCLUDE_THESIS" = true ] && echo -n "thesis "
     [ "$INCLUDE_SOFT_SKILLS" = true ] && echo -n "soft-skills "
     [ "$INCLUDE_CONFERENCES" = true ] && echo -n "conferences "
-    [ "$INCLUDE_PIXEL_LAB" = true ] && echo -n "pixel-lab "
     echo ""
 fi
+echo "  Projects: ${PROJECTS[*]:-(none)}"
 
 # =============================================================================
 # Create temporary LaTeX file with flags
@@ -394,11 +682,9 @@ cat > temp_resume.tex << 'PREAMBLE_END'
 \newif\ifsecurityengineer
 \newif\ifsoftwareengineer
 \newif\ifappliedcrypto
-\newif\ifincludethesis
 \newif\ifincludesoftskills
 \newif\ifincludesecportfolio
 \newif\ifincludeconferences
-\newif\ifincludepixellab
 
 % Set role flags (only one should be true)
 \cryptoengineerfalse
@@ -412,12 +698,6 @@ PREAMBLE_END
 echo "\\${ROLE_FLAG}" >> temp_resume.tex
 
 # Add optional section flags
-if [ "$INCLUDE_THESIS" = true ]; then
-    echo "\\includethesistrue" >> temp_resume.tex
-else
-    echo "\\includethesisfalse" >> temp_resume.tex
-fi
-
 if [ "$INCLUDE_SOFT_SKILLS" = true ]; then
     echo "\\includesoftskillstrue" >> temp_resume.tex
 else
@@ -436,11 +716,14 @@ else
     echo "\\includeconferencesfalse" >> temp_resume.tex
 fi
 
-if [ "$INCLUDE_PIXEL_LAB" = true ]; then
-    echo "\\includepixellabtrue" >> temp_resume.tex
-else
-    echo "\\includepixellabfalse" >> temp_resume.tex
-fi
+# Selected projects, in order (\def, so \projectsection can test it against \empty)
+{
+    echo "\\def\\selectedprojects{%"
+    for p in "${PROJECTS[@]}"; do
+        echo "\\$(project_macro "$p")"
+    done
+    echo "}"
+} >> temp_resume.tex
 
 # Inject language content file
 CONTENT_FILE="content/${DOC_LANG}.tex"
@@ -469,6 +752,7 @@ if pdflatex -interaction=nonstopmode -jobname="${OUTPUT_FILE%.pdf}" temp_resume.
     echo ""
     print_success "Output file: ${BOLD}${OUTPUT_FILE}${NC}"
     warn_placeholders "$CONTENT_FILE" "$CONTENT_FILE"
+    check_length "${OUTPUT_FILE%.pdf}"
 
     # Clean up auxiliary files
     clean_auxiliary_files "${OUTPUT_FILE%.pdf}"

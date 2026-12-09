@@ -20,6 +20,21 @@ macro_names() {
     diff <(macro_names "$DR_REPO/content/en-cover.tex") <(macro_names "$DR_REPO/content/es-cover.tex")
 }
 
+# Résumé projects are stored twice: the driver's table and the \project*
+# macros in resume.tex (design 17 §D2).
+@test "resume driver's project table matches the \\project* macros" {
+    local driver="$DR_REPO/compile-resume.sh"
+    local ids arms table macros
+    ids=$(sed -n 's/^PROJECT_IDS=(\(.*\))$/\1/p' "$driver" | tr ' ' '\n' | sort)
+    arms=$(sed -n '/^project_macro()/,/^}/s/^ *\([a-z-]*\)) .*/\1/p' "$driver" | sort)
+    table=$(sed -n '/^project_macro()/,/^}/s/.*echo \(project[A-Za-z]*\).*/\1/p' "$driver" | sort)
+    macros=$(grep -o '^\\newcommand{\\project[A-Z][A-Za-z]*}' "$DR_REPO/resume.tex" \
+        | sed 's/.*{\\\(.*\)}/\1/' | sort)
+    [ -n "$ids" ] && [ -n "$table" ]
+    diff <(echo "$ids") <(echo "$arms")
+    diff <(echo "$table") <(echo "$macros")
+}
+
 @test "every tracked JSON file parses" {
     cd "$DR_REPO"
     git ls-files -z '*.json' | xargs -0 -n1 python3 -c 'import json, sys; json.load(open(sys.argv[1]))'

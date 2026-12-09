@@ -25,7 +25,9 @@
 %     \ifcryptoengineer, \ifsecurityengineer, \ifsoftwareengineer, \ifappliedcrypto
 %
 %   Optional section flags:
-%     \ifincludethesis, \ifincludesoftskills, \ifincludesecportfolio, \ifincludeconferences, \ifincludepixellab
+%     \ifincludesoftskills, \ifincludesecportfolio, \ifincludeconferences
+%
+%   Projects: \selectedprojects (a \def), the selected \project* macros in order
 
 % =============================================================================
 % CONDITIONAL DISPLAY HELPERS
@@ -135,65 +137,30 @@
 	\section{\secTechnicalSkills}
 
 	\begin{itemize}
-		% Cryptography skills - FIRST for crypto/applied roles
-		\showcryptoorsecurity{%
-			\item \skillsCryptoSecShared
-		}
-
-		% Programming - FIRST for software role, SECOND for others
-		\showsoftware{%
-			\item \skillsProgrammingLangSoftware
-		}
-
-		% Role-specific engineering skills
-		\showcryptoorsecurity{%
-			\item \skillsSecurityEngShared
-		}
-
+		% Software: secure development and platform security first, then
+		% languages and tools (design 17 §D5)
 		\showsoftware{%
 			\item \skillsSoftwareEngSoftware
+			\item \skillsPlatformSecurity
+			\item \skillsProgrammingLangSoftware
+			\item \skillsDevToolsSoftware
+		}
+
+		% Crypto and security: cryptography first
+		\showcryptoorsecurity{%
+			\item \skillsCryptoSecShared
+			\item \skillsSecurityEngShared
+			\item \skillsToolsCryptoSec
+		}
+
+		% Platform and operational security (current position)
+		\showsecurity{%
+			\item \skillsPlatformSecurity
 		}
 
 		\showapplied{%
 			\item \skillsResearchApplied
-		}
-
-		% Programming for non-software roles (appears later)
-		\showcryptoorsecurity{%
-			\item \skillsProgrammingLangCryptoSec
-		}
-
-		% Development tools emphasis varies
-		\showsoftware{%
-			\item \skillsDevToolsSoftware
-		}
-
-		\showcryptoorsecurity{%
-			\item \skillsSecurityToolsCryptoSec
-		}
-
-		\showapplied{%
 			\item \skillsCryptoLibsApplied
-		}
-
-		% Platform and operational security (current position)
-		\showsecurityorsoftware{%
-			\item \skillsPlatformSecurity
-		}
-
-		% Systems knowledge
-		\item \skillsSystemsShared
-
-		% Documentation emphasis varies
-		\showsoftware{%
-			\item \skillsDocCollabSoftware
-		}
-
-		\showcryptoorsecurity{%
-			\item \skillsDocStdsCryptoSec
-		}
-
-		\showapplied{%
 			\item \skillsAcademicApplied
 		}
 
@@ -264,8 +231,6 @@
 			\item \expAesApplied
 		}
 
-		\item \expShaShared
-
 		\showcrypto{%
 			\item \expValidationCrypto
 		}
@@ -282,82 +247,81 @@
 			\item \expValidationApplied
 		}
 
-		% Additional role-specific achievements
-		\showcrypto{%
-			\item \expAnalysisCrypto
-		}
-
+		% Security analysis, or teaching (crypto, applied)
 		\showsecurity{%
 			\item \expAnalysisSecurity
-		}
-
-		\showsoftware{%
-			\item \expAnalysisSoftware
 		}
 
 		\showapplied{%
 			\item \expAnalysisApplied
 		}
 
-		% Educational and presentation work
-		\item \expEduMaterialsShared
-
-		\item \expSeminarsShared
+		\showcrypto{%
+			\item \expTeachingCrypto
+		}
 
 		% Research output
 		\item \expResearchProductShared
+		% Inside the last item, so it lands on the page of the section's last
+		% line; the driver reads its page from the .aux (design 17 §D3).
+		\label{dr:end-experience}
 	\end{itemize}
 }
 
 % =============================================================================
 % CONTENT VARIANTS - Projects Section
 % =============================================================================
-% Projects with role-specific bullet emphasis
+% Projects with role-specific bullet emphasis. One macro per project ID;
+% the driver lists the selected ones, in order, in \selectedprojects and
+% rejects an ID whose roles do not include the current one
+% (docs/designs/17-resume-config-and-length.md §D2). Keep the IDs in sync
+% with the project table in compile-resume.sh.
 % =============================================================================
 
-\newcommand{\projectsection}{%
-	\section{\secKeyProjects}
-
-	% Projects from the current position (security/software only)
-	\showsecurityorsoftware{%
-		\subsection{\subSandbox}
-		\textit{
-			\dateSandbox \\
-			\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/claude-sandbox}{github.com/fer-osorio/claude-sandbox}
-		}
-
-		\begin{itemize}
-			\showsecurity{%
-				\item \projSandboxIsolationSecurity
-				\item \projSandboxAssuranceSecurity
-			}
-
-			\showsoftware{%
-				\item \projSandboxIsolationSoftware
-				\item \projSandboxAssuranceSoftware
-			}
-		\end{itemize}
-
-		\subsection{\subOpsSuite}
-		\textit{
-			\dateOpsSuite \\
-			\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/excel-outlook-pipeline-docs}{github.com/fer-osorio/excel-outlook-pipeline-docs}
-		}
-
-		\begin{itemize}
-			\showsecurity{%
-				\item \projOpsSuitePipelineSecurity
-				\item \projOpsSuiteAssuranceSecurity
-			}
-
-			\showsoftware{%
-				\item \projOpsSuitePipelineSoftware
-				\item \projOpsSuiteAssuranceSoftware
-			}
-		\end{itemize}
+% claude-sandbox: agent sandbox (security and software wording only)
+\newcommand{\projectClaudeSandbox}{%
+	\subsection{\subSandbox}
+	\textit{
+		\dateSandbox \\
+		\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/claude-sandbox}{github.com/fer-osorio/claude-sandbox}
 	}
 
-	% Project 1: NTRU (quantum-resistant cryptography)
+	\begin{itemize}
+		\showsecurity{%
+			\item \projSandboxIsolationSecurity
+			\item \projSandboxAssuranceSecurity
+		}
+
+		\showsoftware{%
+			\item \projSandboxIsolationSoftware
+			\item \projSandboxAssuranceSoftware
+		}
+	\end{itemize}
+}
+
+% ops-automation: operations automation suite (security and software wording only)
+\newcommand{\projectOpsAutomation}{%
+	\subsection{\subOpsSuite}
+	\textit{
+		\dateOpsSuite \\
+		\hspace*{0.3pt} GitHub: \href{https://github.com/fer-osorio/excel-outlook-pipeline-docs}{github.com/fer-osorio/excel-outlook-pipeline-docs}
+	}
+
+	\begin{itemize}
+		\showsecurity{%
+			\item \projOpsSuitePipelineSecurity
+			\item \projOpsSuiteAssuranceSecurity
+		}
+
+		\showsoftware{%
+			\item \projOpsSuitePipelineSoftware
+			\item \projOpsSuiteAssuranceSoftware
+		}
+	\end{itemize}
+}
+
+% ntru: NTRU key exchange (quantum-resistant cryptography)
+\newcommand{\projectNtru}{%
 	\subsection{\subNTRU}
 	\textit{
 		\dateNTRU \\
@@ -382,24 +346,7 @@
 			\item \ntruOpeningApplied
 		}
 
-		% Optimization achievement with complexity reduction
-		\showcrypto{%
-			\item \ntruOptimizationCrypto
-		}
-
-		\showsecurity{%
-			\item \ntruOptimizationSecurity
-		}
-
-		\showsoftware{%
-			\item \ntruOptimizationSoftware
-		}
-
-		\showapplied{%
-			\item \ntruOptimizationApplied
-		}
-
-		% Validation/Architecture with measurable outcomes
+		% Validation
 		\showcrypto{%
 			\item \ntruValidationCrypto
 		}
@@ -416,8 +363,10 @@
 			\item \ntruValidationApplied
 		}
 	\end{itemize}
+}
 
-	% Project 2: File Encryption
+% aes: file encryption library
+\newcommand{\projectAes}{%
 	\subsection{\subAES}
 	\textit{
 		\dateAES \\
@@ -458,26 +407,11 @@
 			\item \aesComplianceApplied
 		}
 
-		% Metrics/File handling with practical impact
-		\showcrypto{%
-			\item \aesMetricsCrypto
-		}
-
-		\showsecurity{%
-			\item \aesMetricsSecurity
-		}
-
-		\showsoftware{%
-			\item \aesMetricsSoftware
-		}
-
-		\showapplied{%
-			\item \aesMetricsApplied
-		}
 	\end{itemize}
+}
 
-	% Project 3: Pixel Lab (conditional)
-	\ifincludepixellab
+% pixel-lab: cryptanalytic image analysis toolkit
+\newcommand{\projectPixelLab}{%
 	\subsection{\subPixelLab}
 	\textit{
 		\datePixelLab \\
@@ -519,27 +453,11 @@
 			\item \pixellabStatsApplied
 		}
 
-		% Architecture and tooling
-		\showcrypto{%
-			\item \pixellabArchitectureCrypto
-		}
-
-		\showsecurity{%
-			\item \pixellabArchitectureSecurity
-		}
-
-		\showsoftware{%
-			\item \pixellabArchitectureSoftware
-		}
-
-		\showapplied{%
-			\item \pixellabArchitectureApplied
-		}
 	\end{itemize}
-	\fi
+}
 
-	% Thesis - conditional inclusion
-	\ifincludethesis
+% thesis: master's thesis
+\newcommand{\projectThesis}{%
 	\subsection{\subThesis}
 	\textit{
 		\dateThesis \\
@@ -562,6 +480,13 @@
 			\item \thesisBulletApplied
 		}
 	\end{itemize}
+}
+
+% Empty selection: no heading either.
+\newcommand{\projectsection}{%
+	\ifx\selectedprojects\empty\else
+		\section{\secKeyProjects}
+		\selectedprojects
 	\fi
 }
 
@@ -669,7 +594,7 @@
 	% Contact information (same for all versions)
 	\normalsize
 	\textbf{\labelLocation:} Mexico City, Mexico \\
-	\textbf{\labelContact:} +52 95 4128 6658 $|$ \href{mailto:alexis.fernando.osorio.sarabio@gmail.com}{alexis.fernando.osorio.sarabio@gmail.com} \\
+	\textbf{\labelContact:} +52 55 6230 5337 $|$ \href{mailto:fernando\_osorios@proton.me}{fernando\_osorios@proton.me} \\
 	\textbf{\labelPortfolio:} \href{https://fer-osorio.github.io/security-portfolio}{fer-osorio.github.io/security-portfolio} \\
 	\textbf{\labelGitHub:} \href{https://github.com/fer-osorio}{github.com/fer-osorio} $|$
 	\textbf{\labelLinkedIn:} \href{https://www.linkedin.com/in/fernando-osorio-0b755b346}{linkedin.com/in/fernando-osorio}

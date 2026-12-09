@@ -16,8 +16,10 @@ A LaTeX-based system for generating role-specific resumes and cover letters from
 - [Role Variants](#role-variants)
 - [Resume System](#resume-system)
   - [Quick Start](#quick-start)
+  - [Default Projects and Sections](#default-projects-and-sections)
   - [Optional Sections](#optional-sections)
   - [Usage Examples](#usage-examples)
+  - [Config File](#config-file)
   - [Customizing Content](#customizing-content)
 - [Cover Letter System](#cover-letter-system)
   - [Quick Start](#quick-start-1)
@@ -53,7 +55,7 @@ Both systems support the same role flags:
 |------|-------|----------|
 | `--crypto` | Cryptography Engineer | Defense contractors, cryptography-focused companies, research labs |
 | `--security` | Security Engineer | Tech companies, cybersecurity vendors, fintech |
-| `--software` | Software Engineer | General tech, startups, product teams |
+| `--software` | Software Engineer (Secure Development) | Product teams and platform teams hiring for secure SDLC, security-minded engineering, startups |
 | `--applied` | Applied Cryptographer | R&D teams, research institutions, academic-industry hybrid roles |
 | `--general` | General Application | Cover letters only: networking, open applications |
 
@@ -72,6 +74,19 @@ Both systems support the same role flags:
 ./compile-resume.sh --help
 ```
 
+### Default Projects and Sections
+
+Each role starts from its own defaults, chosen to fit the page budget:
+
+| Role | Projects, in order | Security portfolio |
+|---|---|---|
+| `--crypto` | ntru, aes, pixel-lab | included |
+| `--security` | claude-sandbox, ntru, aes | included |
+| `--software` | claude-sandbox, ops-automation, aes | excluded |
+| `--applied` | ntru, aes, pixel-lab | included |
+
+Flags and the [config file](#config-file) change them.
+
 ### Optional Sections
 
 #### Thesis (`--thesis`)
@@ -86,13 +101,13 @@ Include for senior or team lead positions, roles emphasizing collaboration or st
 
 Include when applying to research-oriented roles or positions that value thought leadership, publications, or technical evangelism. Exclude for pure engineering/implementation roles or when space is limited. Default: excluded.
 
-#### Security Portfolio (`--no-sec-portfolio`)
+#### Security Portfolio (`--sec-portfolio`, `--no-sec-portfolio`)
 
-Included by default. Showcases web development, open-source contributions, and interactive cryptographic demonstrations. Exclude with `--no-sec-portfolio` for space-constrained or pure backend/systems roles with no frontend component.
+Included by default on every role except `--software`. Showcases web development, open-source contributions, and interactive cryptographic demonstrations. Add it with `--sec-portfolio`, or remove it with `--no-sec-portfolio` for space-constrained or pure backend/systems roles with no frontend component.
 
 #### Pixel Lab Project (`--no-pixel-lab`)
 
-Included by default. Demonstrates Python, security testing, and statistical analysis skills. Exclude with `--no-pixel-lab` for strict 1-page requirements, pure C/C++ roles, or when the resume already shows sufficient Python coverage.
+Included by default on `--crypto` and `--applied`. Demonstrates Python, security testing, and statistical analysis skills. Exclude with `--no-pixel-lab` for strict 1-page requirements, pure C/C++ roles, or when the resume already shows sufficient Python coverage.
 
 ### Usage Examples
 
@@ -123,7 +138,35 @@ Included by default. Demonstrates Python, security testing, and statistical anal
 **Output filename convention:**
 
 ```
-resume-<role>[-thesis][-soft][-conf][-no-pixel-lab][-no-sec-portfolio][-<lang>].pdf
+resume-<role>[-<added-id>...][-soft][-conf][-no-<removed-id>...][-sec-portfolio|-no-sec-portfolio][-<lang>].pdf
+```
+
+Added and removed IDs, and the security-portfolio suffix, are relative to the role's defaults, so `--thesis` gives `-thesis` and `--no-pixel-lab` gives `-no-pixel-lab`.
+
+### Config File
+
+A JSON file can hold everything the flags set, plus the order of the projects:
+
+```json
+{
+  "role": "software",
+  "lang": "en",
+  "projects": ["claude-sandbox", "ops-automation", "aes"],
+  "sections": { "secPortfolio": false, "softSkills": false, "conferences": false },
+  "output": "resume-software-engineer-custom.pdf"
+}
+```
+
+- Every key is optional; an unknown key is an error.
+- `projects` lists IDs in print order: `claude-sandbox`, `ops-automation` (security and software only), `ntru`, `aes`, `pixel-lab`, `thesis`. Without it, the role's defaults apply. An empty list omits the section.
+- `output` is a bare file name ending in `.pdf`. Without it, the name follows the convention above.
+
+`./compile-resume.sh --config <file>` reads a config. Without `--config`, the driver reads `config.local.json` from the repository root when it exists, and says so (`Using config: config.local.json`); with that file present, running the driver with no arguments builds from it. `--no-config` skips it. Flags override the config, and the config overrides the role's defaults.
+
+`config.local.json` is gitignored. Start from the committed template:
+
+```bash
+cp config.local.example.json config.local.json
 ```
 
 ### Customizing Content
@@ -325,14 +368,12 @@ Toolchain problems (missing `pdflatex`, `.sty` files, permissions): [BUILDING.md
 |---------------------|------------------|
 | "Cryptography", "post-quantum", "cryptographic protocols" | `--crypto` |
 | "Security engineer", "cryptographic implementations", "NIST compliance" | `--security` |
-| "Software engineer", "backend", "C++", "systems" | `--software` |
+| "Software engineer", "secure development", "SSDLC", "platform", "backend" | `--software` |
 | "Applied cryptographer", "research", "R&D" | `--applied` |
 
 ### Resume Length Guidelines
 
-- **1 page:** `--software` — exclude thesis, exclude soft skills
-- **1.5–2 pages:** `--security` / `--crypto` — include thesis OR soft skills
-- **2 pages:** `--applied` — include thesis AND soft skills
+The budget is **at most 2 pages, with Professional Experience ending on page 1**. After every build the résumé driver reads the page count from the pdflatex log and the page where the experience section ends from the `.aux` file, and warns when either is over budget, or when it can't find them. The warning doesn't stop the build, so a deliberately long variant (`--thesis --conferences`) still produces a PDF.
 
 ### Verifying All Variants
 
@@ -352,7 +393,7 @@ No. Both systems enforce mutual exclusivity. Choose the single best-matching rol
 No — only for senior roles, management positions, or when collaboration is explicitly emphasized in the job description.
 
 **How do I add a project to the resume?**
-Edit `\projectsection` in `resume.tex` and add its strings to both `content/en.tex` and `content/es.tex`. Resume projects are independent of `projects/project-definitions.json`, which only feeds cover letters.
+Add a `\project<Name>` macro in `resume.tex`, its ID to the project table in `compile-resume.sh` (`PROJECT_IDS`, `project_macro`, `project_roles`, and `default_projects` if it should appear by default), and its strings to both `content/en.tex` and `content/es.tex`. Resume projects are independent of `projects/project-definitions.json`, which only feeds cover letters.
 
 **How do I force a specific project into a cover letter?**
 `--add-project <id>` in any mode, or an `add` list with `hybrid` or `manual`. It is placed right after `ntru`; automatic selection only fills what is left.

@@ -19,8 +19,8 @@ not restate them here.
 - **Run from the repo root** (the résumé driver reads its inputs from the CWD).
   For throwaway runs, invoke the cover-letter driver from a scratch directory:
   it writes PDFs, `temp_*.tex`, and aux files to the CWD.
-- **Do not commit build outputs** (`*.pdf`, `temp_*.tex`, `*.log`). There is no
-  `.gitignore`.
+- **Do not commit build outputs** (`*.pdf`, `temp_*.tex`, `*.log`). The
+  `.gitignore` covers only `config.local.json`.
 - **Keep ARCHITECTURE.md §Known issues current**: remove a row when fixing it,
   add one when finding a defect you are not fixing.
 

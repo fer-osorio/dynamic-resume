@@ -1,0 +1,7 @@
+{
+  "role": "software",
+  "lang": "en",
+  "projects": ["claude-sandbox", "ops-automation", "aes"],
+  "sections": { "secPortfolio": false, "softSkills": false, "conferences": false },
+  "output": "resume-software-engineer-custom.pdf"
+}
