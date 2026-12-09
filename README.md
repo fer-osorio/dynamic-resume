@@ -16,6 +16,7 @@ A LaTeX-based system for generating role-specific resumes and cover letters from
 - [Role Variants](#role-variants)
 - [Resume System](#resume-system)
   - [Quick Start](#quick-start)
+  - [Default Projects and Sections](#default-projects-and-sections)
   - [Optional Sections](#optional-sections)
   - [Usage Examples](#usage-examples)
   - [Config File](#config-file)
@@ -73,6 +74,19 @@ Both systems support the same role flags:
 ./compile-resume.sh --help
 ```
 
+### Default Projects and Sections
+
+Each role starts from its own defaults, chosen to fit the page budget:
+
+| Role | Projects, in order | Security portfolio |
+|---|---|---|
+| `--crypto` | ntru, aes, pixel-lab | included |
+| `--security` | claude-sandbox, ntru, aes | included |
+| `--software` | claude-sandbox, ops-automation, aes | excluded |
+| `--applied` | ntru, aes, pixel-lab | included |
+
+Flags and the [config file](#config-file) change them.
+
 ### Optional Sections
 
 #### Thesis (`--thesis`)
@@ -87,13 +101,13 @@ Include for senior or team lead positions, roles emphasizing collaboration or st
 
 Include when applying to research-oriented roles or positions that value thought leadership, publications, or technical evangelism. Exclude for pure engineering/implementation roles or when space is limited. Default: excluded.
 
-#### Security Portfolio (`--no-sec-portfolio`)
+#### Security Portfolio (`--sec-portfolio`, `--no-sec-portfolio`)
 
-Included by default. Showcases web development, open-source contributions, and interactive cryptographic demonstrations. Exclude with `--no-sec-portfolio` for space-constrained or pure backend/systems roles with no frontend component.
+Included by default on every role except `--software`. Showcases web development, open-source contributions, and interactive cryptographic demonstrations. Add it with `--sec-portfolio`, or remove it with `--no-sec-portfolio` for space-constrained or pure backend/systems roles with no frontend component.
 
 #### Pixel Lab Project (`--no-pixel-lab`)
 
-Included by default. Demonstrates Python, security testing, and statistical analysis skills. Exclude with `--no-pixel-lab` for strict 1-page requirements, pure C/C++ roles, or when the resume already shows sufficient Python coverage.
+Included by default on `--crypto` and `--applied`. Demonstrates Python, security testing, and statistical analysis skills. Exclude with `--no-pixel-lab` for strict 1-page requirements, pure C/C++ roles, or when the resume already shows sufficient Python coverage.
 
 ### Usage Examples
 
@@ -124,10 +138,10 @@ Included by default. Demonstrates Python, security testing, and statistical anal
 **Output filename convention:**
 
 ```
-resume-<role>[-<added-id>...][-soft][-conf][-no-<removed-id>...][-no-sec-portfolio][-<lang>].pdf
+resume-<role>[-<added-id>...][-soft][-conf][-no-<removed-id>...][-sec-portfolio|-no-sec-portfolio][-<lang>].pdf
 ```
 
-Added and removed IDs are relative to the role's default projects, so `--thesis` gives `-thesis` and `--no-pixel-lab` gives `-no-pixel-lab`.
+Added and removed IDs, and the security-portfolio suffix, are relative to the role's defaults, so `--thesis` gives `-thesis` and `--no-pixel-lab` gives `-no-pixel-lab`.
 
 ### Config File
 

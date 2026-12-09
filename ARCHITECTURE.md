@@ -132,7 +132,7 @@ master (`\showcrypto`, `\showsecurityorsoftware`, `\showengineering`, …).
 | `\ifcryptoengineer` `\ifsecurityengineer` `\ifsoftwareengineer` `\ifappliedcrypto` | role CLI flag | ✓ | ✓ |
 | `\ifgeneralapplication` | `--general` | — | ✓ |
 | `\ifincludesoftskills` `\ifincludeconferences` | opt-in CLI flags | ✓ | — |
-| `\ifincludesecportfolio` | opt-out CLI flag | ✓ | — |
+| `\ifincludesecportfolio` | the role's default (`default_sec_portfolio`), `--sec-portfolio` / `--no-sec-portfolio`, config | ✓ | — |
 | `\selectedprojects` (a `\def`, not a flag) | the role's default project list, edited by `--thesis` and `--no-pixel-lab` | ✓ | — |
 | `\ifprojectone` `\ifprojecttwo` `\ifprojectthree` | project selection | — | ✓ |
 

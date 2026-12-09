@@ -25,7 +25,7 @@ ROLE_NAME=""
 OUTPUT_SUFFIX=""
 
 INCLUDE_SOFT_SKILLS=false # Default OFF (more management-oriented)
-INCLUDE_SEC_PORTFOLIO=true    # Default ON
+INCLUDE_SEC_PORTFOLIO=""      # Empty: the role's default (default_sec_portfolio)
 INCLUDE_CONFERENCES=false # Default OFF (more research-oriented)
 
 # Projects (docs/designs/17-resume-config-and-length.md §D2): an ordered list
@@ -96,7 +96,8 @@ show_help() {
     echo -e "  ${CYAN}--soft-skills${NC}         Include professional/soft skills section"
     echo -e "  ${CYAN}--conferences${NC}         Include conference presentations section"
     echo -e "  ${CYAN}--no-pixel-lab${NC}        Remove the Pixel Lab project"
-    echo -e "  ${CYAN}--no-sec-portfolio${NC}    Exclude security portfolio section (included by default)"
+    echo -e "  ${CYAN}--sec-portfolio${NC}       Include the security portfolio section (default: all roles but --software)"
+    echo -e "  ${CYAN}--no-sec-portfolio${NC}    Exclude the security portfolio section"
     echo -e "  ${CYAN}--lang <code>${NC}         Output language: en (default), es"
     echo -e "  ${CYAN}--config <file>${NC}       Read role, language, projects and sections from a JSON file"
     echo -e "                        (default: ${LOCAL_CONFIG} when it exists; flags override it)"
@@ -109,7 +110,7 @@ show_help() {
     echo -e "  ${GREEN}# Cryptography Engineer with thesis${NC}"
     echo -e "  ./compile-resume.sh --crypto --thesis"
     echo ""
-    echo -e "  ${GREEN}# Software Engineer with Python project (auto-included)${NC}"
+    echo -e "  ${GREEN}# Software Engineer with its default projects (sandbox, ops automation, AES)${NC}"
     echo -e "  ./compile-resume.sh --software"
     echo ""
     echo -e "  ${GREEN}# Security Engineer, preview before compile${NC}"
@@ -125,7 +126,8 @@ show_help() {
     echo -e "  resume-applied-cryptographer.pdf"
     echo ""
     echo -e "  (suffixes added for projects added to (-<id>) or removed from (-no-<id>) the"
-    echo -e "   role's defaults, --soft-skills, --conferences, --no-sec-portfolio, --lang <non-en>)"
+    echo -e "   role's defaults, --soft-skills, --conferences, a security portfolio differing from"
+    echo -e "   the role's default (-sec-portfolio / -no-sec-portfolio), --lang <non-en>)"
     echo ""
 }
 
@@ -333,8 +335,16 @@ project_roles() {
 
 default_projects() {
     case $1 in
-        crypto|applied)    echo "ntru aes pixel-lab" ;;
-        security|software) echo "claude-sandbox ops-automation ntru aes pixel-lab" ;;
+        crypto|applied) echo "ntru aes pixel-lab" ;;
+        security)       echo "claude-sandbox ntru aes" ;;
+        software)       echo "claude-sandbox ops-automation aes" ;;
+    esac
+}
+
+default_sec_portfolio() {
+    case $1 in
+        software) echo false ;;
+        *)        echo true ;;
     esac
 }
 
@@ -348,9 +358,13 @@ has_project() {
     return 1
 }
 
-# Sets PROJECTS: the role's defaults unless already set, then the flag edits.
-resolve_projects() {
+# Fills in the role's defaults for whatever the CLI and config left unset:
+# the security portfolio and PROJECTS (then applies the project flag edits).
+resolve_defaults() {
     local p kept=()
+    if [ -z "$INCLUDE_SEC_PORTFOLIO" ]; then
+        INCLUDE_SEC_PORTFOLIO=$(default_sec_portfolio "$ROLE")
+    fi
     if [ "$PROJECTS_SET" != true ]; then
         read -r -a PROJECTS <<< "$(default_projects "$ROLE")"
     fi
@@ -433,8 +447,12 @@ build_output_filename() {
         has_project "$p" "${PROJECTS[@]}" || filename="${filename}-no-${p}"
     done
 
-    if [ "$INCLUDE_SEC_PORTFOLIO" = false ]; then
-        filename="${filename}-no-sec-portfolio"
+    if [ "$INCLUDE_SEC_PORTFOLIO" != "$(default_sec_portfolio "$ROLE")" ]; then
+        if [ "$INCLUDE_SEC_PORTFOLIO" = true ]; then
+            filename="${filename}-sec-portfolio"
+        else
+            filename="${filename}-no-sec-portfolio"
+        fi
     fi
 
     if [ "$DOC_LANG" != "en" ]; then
@@ -469,10 +487,12 @@ show_preview() {
         echo -e "  Conferences:    ${YELLOW}✗ EXCLUDED${NC} (default)"
     fi
 
+    local sp_note=""
+    [ "$INCLUDE_SEC_PORTFOLIO" = "$(default_sec_portfolio "$ROLE")" ] && sp_note=" (role default)"
     if [ "$INCLUDE_SEC_PORTFOLIO" = true ]; then
-        echo -e "  Sec Portfolio:  ${GREEN}✓ INCLUDED${NC} (default)"
+        echo -e "  Sec Portfolio:  ${GREEN}✓ INCLUDED${NC}${sp_note}"
     else
-        echo -e "  Sec Portfolio:  ${YELLOW}✗ EXCLUDED${NC}"
+        echo -e "  Sec Portfolio:  ${YELLOW}✗ EXCLUDED${NC}${sp_note}"
     fi
 
     echo ""
@@ -549,6 +569,10 @@ while [ $# -gt 0 ]; do
         --no-pixel-lab)
             FLAG_NO_PIXEL_LAB=true
             ;;
+        --sec-portfolio)
+            INCLUDE_SEC_PORTFOLIO=true
+            CLI_SET+="secPortfolio "
+            ;;
         --no-sec-portfolio)
             INCLUDE_SEC_PORTFOLIO=false
             CLI_SET+="secPortfolio "
@@ -617,7 +641,7 @@ fi
 # Validate role selection
 validate_role
 validate_lang
-resolve_projects
+resolve_defaults
 validate_projects
 check_dependencies
 

@@ -36,7 +36,9 @@ EOF
         "--security|resume-security-engineer.pdf"
         "--crypto --thesis --soft-skills --conferences|resume-cryptography-engineer-thesis-soft-conf.pdf"
         "--applied --no-pixel-lab|resume-applied-cryptographer-no-pixel-lab.pdf"
-        "--software --no-sec-portfolio --lang es|resume-software-engineer-no-sec-portfolio-es.pdf"
+        "--software --sec-portfolio --lang es|resume-software-engineer-sec-portfolio-es.pdf"
+        "--security --no-sec-portfolio|resume-security-engineer-no-sec-portfolio.pdf"
+        "--software --no-sec-portfolio|resume-software-engineer.pdf"
         "--applied --thesis --conferences --no-pixel-lab --no-sec-portfolio --lang es|resume-applied-cryptographer-thesis-conf-no-pixel-lab-no-sec-portfolio-es.pdf"
     )
     local c args want failed=()
@@ -56,6 +58,25 @@ EOF
         run preview_resume "$role"
         [ "$status" -eq 0 ] && grep -qE '^  1\. [a-z-]+$' <<<"$output" \
             || failed+=("$role: status $status: ${output: -300}")
+    done
+    [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
+}
+
+# Design 17 §D2 table.
+@test "per-role default projects and security portfolio" {
+    local -a cases=(
+        "--crypto|projectNtru projectAes projectPixelLab|true"
+        "--security|projectClaudeSandbox projectNtru projectAes|true"
+        "--software|projectClaudeSandbox projectOpsAutomation projectAes|false"
+        "--applied|projectNtru projectAes projectPixelLab|true"
+    )
+    local c role want sp got failed=()
+    for c in "${cases[@]}"; do
+        IFS='|' read -r role want sp <<<"$c"
+        run run_driver compile-resume.sh "$role"
+        got=$(sed -n '/^\\def\\selectedprojects{%$/,/^}$/p' "$STUB_CAPTURE" | sed -n 's/^\\\(project[A-Za-z]*\)$/\1/p' | paste -sd' ' -)
+        [ "$got" = "$want" ] && grep -qx "\\\\includesecportfolio$sp" "$STUB_CAPTURE" \
+            || failed+=("$role: projects '$got' (want '$want'), portfolio $(grep -o 'includesecportfolio[a-z]*' "$STUB_CAPTURE")")
     done
     [ ${#failed[@]} -eq 0 ] || { printf '%s\n' "${failed[@]}"; return 1; }
 }
